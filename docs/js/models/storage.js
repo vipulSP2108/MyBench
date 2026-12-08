@@ -194,7 +194,7 @@ export const Storage = {
   exportStudyGuide() {
     const total = state.questions.length || 100;
     const solved = state.solvedSlugs.size;
-    let md = `# SQLMaster — Interview Preparation Study Guide\n\n`;
+    let md = `# MyBench — Interview Preparation Study Guide\n\n`;
     md += `> Generated on ${new Date().toLocaleDateString()} | Progress: ${solved} / ${total} Solved (${((solved/total)*100).toFixed(0)}%)\n\n`;
     md += `## Table of Contents\n\n`;
 
@@ -223,7 +223,7 @@ export const Storage = {
     const url = URL.createObjectURL(blob);
     const a = document.createElement("a");
     a.href = url;
-    a.download = `SQLMaster_Study_Guide_${new Date().toISOString().split("T")[0]}.md`;
+    a.download = `MyBench_Study_Guide_${new Date().toISOString().split("T")[0]}.md`;
     document.body.appendChild(a);
     a.click();
     document.body.removeChild(a);

@@ -499,6 +499,11 @@ export const HomePage = {
     if (btnDiff) btnDiff.classList.toggle("is-filtered", state.homeDiffFilters.size > 0);
     if (btnCompany) btnCompany.classList.toggle("is-filtered", state.homeCompany !== "all");
 
+    // ALL / ANY only changes anything once two kinds of filter are active
+    const groups = [state.homeStatusFilters.size > 0, state.homeDiffFilters.size > 0, state.homeCompany !== "all"].filter(Boolean).length;
+    const matchWrap = el("home-match-wrap");
+    if (matchWrap) matchWrap.hidden = groups < 2;
+
     if (resetBtn) {
       resetBtn.style.display = tags.length > 0 ? "inline-flex" : "none";
     }

@@ -207,7 +207,7 @@ export const FilterController = {
 
   applyAdvRulesMinimizedState(minimized) {
     state.advRulesMinimized = minimized;
-    localStorage.setItem("sqlmaster_adv_rules_minimized", String(minimized));
+    localStorage.setItem("sqlmaster_adv_rules_collapsed", String(minimized));
     const panel = el("drawer-adv-filter-panel");
     const icon = el("icon-minimize-adv-rules");
     const btn = el("btn-minimize-adv-rules");

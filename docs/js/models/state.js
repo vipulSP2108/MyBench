@@ -44,7 +44,7 @@ export const state = {
 
   // Question Bank Drawer Filter Rules State
   advFilterOpen: true,
-  advRulesMinimized: localStorage.getItem("sqlmaster_adv_rules_minimized") === "true",
+  advRulesMinimized: localStorage.getItem("sqlmaster_adv_rules_collapsed") !== "false",
   advMatchMode: "all",
   advRules: [
     { id: 1, field: "status", op: "is", values: [] },

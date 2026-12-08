@@ -45,7 +45,7 @@ export const PracticePage = {
       });
     }
     if (state.editor && !state.editor.getValue()) {
-      state.editor.setValue("-- Select a problem from the Problem Bank (Alt + Q) to start practicing.\n\nSELECT 'Welcome to SQLMaster' AS message;\n");
+      state.editor.setValue("-- Select a problem from the Problem Bank (Alt + Q) to start practicing.\n\nSELECT 'Welcome to MyBench' AS message;\n");
     }
   }
 };

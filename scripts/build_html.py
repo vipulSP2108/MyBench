@@ -41,6 +41,7 @@ TEMPLATE_PARTS = [
     ("views/home.html", "View 2: Home Dashboard"),
     ("views/insights.html", "View: Progress Insights"),
     ("views/notes.html", "View 3: Personal Notes Hub"),
+    ("views/community.html", "View: Community & Contribution"),
     ("views/settings.html", "View 4: Settings & Preferences"),
     ("__views_end__", "Views Wrapper Closing"),
     ("modals.html", "Modals, Popovers, Overlays & Toasts"),

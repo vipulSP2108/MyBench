@@ -84,10 +84,11 @@ python3 cli.py validate-all
 # 3. If you modified questions/*.json, update the static web cache
 python3 scripts/export_static_data.py
 
-# 4. Copy updated assets to docs/ (for GitHub Pages)
-cp web/static/app.js docs/app.js
-cp web/static/style.css docs/style.css
-cp web/static/index.html docs/index.html
+# 4. If you edited web/static/templates/, rebuild index.html (also syncs templates)
+python3 scripts/build_html.py
+
+# 5. Copy updated assets to docs/ (for GitHub Pages)
+cp -R web/static/. docs/
 ```
 
 ---

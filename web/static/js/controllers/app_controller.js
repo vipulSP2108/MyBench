@@ -13,6 +13,8 @@ import { DescriptionComponent } from "../views/components/description.js";
 import { TestcaseComponent } from "../views/components/testcase.js";
 import { SplitterComponent } from "../views/components/splitter.js";
 import { PaletteComponent } from "../views/components/palette.js";
+import { ContributeDialog } from "../views/components/contribute_dialog.js";
+import { CommunityPage } from "../views/pages/community_page.js";
 import { HomePage } from "../views/pages/home_page.js";
 import { InsightsPage } from "../views/pages/insights_page.js";
 import { NotesPage } from "../views/pages/notes_page.js";
@@ -29,6 +31,9 @@ export const AppController = {
     EditorComponent.initEditor();
     ShortcutsController.setupEventListeners();
     PaletteComponent.init();
+    ContributeDialog.init();
+    CommunityPage.init();
+    SettingsPage.initNav();
     TimerComponent.setupTimerControls();
     NavbarComponent.updateProgressUI();
     DescriptionComponent.updateNotesCountBadge();
@@ -160,6 +165,7 @@ export const AppController = {
       { name: "home", el: el("view-home") },
       { name: "insights", el: el("view-insights") },
       { name: "notes", el: el("view-notes") },
+      { name: "community", el: el("view-community") },
       { name: "settings", el: el("view-settings") }
     ];
 
@@ -168,6 +174,9 @@ export const AppController = {
     });
 
     const isPractice = viewName === "practice";
+    document.querySelector(".app-header")?.classList.toggle("is-practice", isPractice);
+    ContributeDialog.hideSolved();
+    ContributeDialog.close();
     const headerEditorNav = el("header-editor-nav");
     const headerPracticeActions = el("header-practice-actions");
 
@@ -177,6 +186,7 @@ export const AppController = {
     el("nav-btn-home")?.classList.toggle("active", viewName === "home");
     el("nav-btn-insights")?.classList.toggle("active", viewName === "insights");
     el("nav-btn-notes")?.classList.toggle("active", viewName === "notes");
+    el("nav-btn-community")?.classList.toggle("active", viewName === "community");
     el("nav-btn-settings")?.classList.toggle("active", viewName === "settings");
 
     DrawerComponent.closeDrawer();
@@ -199,6 +209,8 @@ export const AppController = {
         if (window.location.hash !== "#notes") {
           window.location.hash = "notes";
         }
+      } else if (viewName === "community") {
+        if (window.location.hash !== "#community") window.location.hash = "community";
       } else if (viewName === "settings") {
         if (window.location.hash !== "#settings") {
           window.location.hash = "settings";
@@ -216,6 +228,8 @@ export const AppController = {
       InsightsPage.render();
     } else if (viewName === "notes") {
       NotesPage.renderNotesHub();
+    } else if (viewName === "community") {
+      CommunityPage.render();
     } else if (viewName === "settings") {
       SettingsPage.updateStorageUsageUI();
     }
@@ -311,6 +325,10 @@ export const AppController = {
     }
     if (rawHash === "notes") {
       AppController.switchView("notes", false);
+      return;
+    }
+    if (rawHash === "community") {
+      AppController.switchView("community", false);
       return;
     }
     if (rawHash === "settings") {
@@ -430,6 +448,8 @@ export const AppController = {
 
       recordAttempt(slug, "open");
 
+      ContributeDialog.hideSolved();
+      ContributeDialog.syncSourceLink(q.slug);
       DescriptionComponent.renderQuestionDetail(q);
       DrawerComponent.renderQuestionList();
 

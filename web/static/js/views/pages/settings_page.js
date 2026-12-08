@@ -10,6 +10,29 @@ import { el, escapeHTML, formatBytes, showToast } from "../../utils.js";
 let pendingRestoreData = null;
 
 export const SettingsPage = {
+  initNav() {
+    const view = el("view-settings");
+    const buttons = Array.from(document.querySelectorAll(".settings-nav button"));
+    if (!view || !buttons.length) return;
+    const select = (id) => buttons.forEach(b => b.classList.toggle("active", b.dataset.section === id));
+    let lockedUntil = 0;
+
+    buttons.forEach(b => b.addEventListener("click", () => {
+      lockedUntil = Date.now() + 800; // keep the clicked item lit while scrolling to it
+      select(b.dataset.section);
+      el(b.dataset.section)?.scrollIntoView({ behavior: "smooth", block: "start" });
+    }));
+
+    view.addEventListener("scroll", () => {
+      if (Date.now() < lockedUntil) return;
+      const line = view.getBoundingClientRect().top + 120;
+      const atEnd = view.scrollTop + view.clientHeight >= view.scrollHeight - 4;
+      const passed = buttons.filter(b => el(b.dataset.section)?.getBoundingClientRect().top <= line);
+      const current = atEnd ? buttons[buttons.length - 1] : passed[passed.length - 1] || buttons[0];
+      select(current.dataset.section);
+    }, { passive: true });
+  },
+
   updateStorageUsageUI() {
     const usage = Storage.calculateStorageUsage();
     const quota = usage.quotaBytes;

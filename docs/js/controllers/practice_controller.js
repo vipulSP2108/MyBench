@@ -12,6 +12,7 @@ import { TestcaseComponent } from "../views/components/testcase.js";
 import { DescriptionComponent } from "../views/components/description.js";
 import { DrawerComponent } from "../views/components/drawer.js";
 import { HomePage } from "../views/pages/home_page.js";
+import { ContributeDialog } from "../views/components/contribute_dialog.js";
 import { el, escapeHTML, showToast } from "../utils.js";
 
 export const PracticeController = {
@@ -69,7 +70,8 @@ FROM ${firstTbl};
       Activity.log("submit");
 
       if (data.all_passed) {
-        if (!state.solvedSlugs.has(state.currentQuestion.slug)) Activity.log("solve");
+        const firstSolve = !state.solvedSlugs.has(state.currentQuestion.slug);
+        if (firstSolve) Activity.log("solve");
         state.solvedSlugs.add(state.currentQuestion.slug);
         state.attemptedSlugs.delete(state.currentQuestion.slug);
         localStorage.setItem("sqlmaster_solved", JSON.stringify(Array.from(state.solvedSlugs)));
@@ -98,7 +100,8 @@ FROM ${firstTbl};
           }
         } catch (_) {}
 
-        showToast("🎉 All Test Cases Passed! Question Solved!");
+        if (firstSolve) ContributeDialog.showSolved();
+        else showToast("All test cases passed");
       } else {
         state.emit("progressUpdated");
         DescriptionComponent.renderQuestionDetail(state.currentQuestion);

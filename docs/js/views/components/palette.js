@@ -30,6 +30,7 @@ function actionItems() {
     { kind: "action", title: "Go to Home", hint: "Page", run: () => state.emit("switchView", "home") },
     { kind: "action", title: "Open Progress Insights", hint: "Page", run: () => state.emit("switchView", "insights") },
     { kind: "action", title: "Open My Notes", hint: "Page", run: () => state.emit("switchView", "notes") },
+    { kind: "action", title: "Open Community and contribute", hint: "Page", run: () => state.emit("switchView", "community") },
     { kind: "action", title: "Open Settings", hint: "Page", run: () => state.emit("switchView", "settings") },
     { kind: "action", title: "Pick a random question", hint: "Action", run: () => {
       const r = state.questions[Math.floor(Math.random() * state.questions.length)];
@@ -161,6 +162,11 @@ export const PaletteComponent = {
       el("home-sheet-search")?.focus();
     });
 
-    el("home-btn-palette")?.addEventListener("click", () => PaletteComponent.open());
+    el("nav-btn-search")?.addEventListener("click", () => PaletteComponent.open());
+
+    const isMac = /Mac|iPhone|iPad/.test(navigator.platform);
+    const kbd = el("nav-search-kbd");
+    if (kbd) kbd.textContent = isMac ? "⌘ K" : "Ctrl K";
+    document.querySelectorAll(".btn-kbd").forEach(n => { n.textContent = `${isMac ? "⌘" : "Ctrl "}${n.dataset.mod}`; });
   }
 };

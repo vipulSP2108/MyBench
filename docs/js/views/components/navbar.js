@@ -189,6 +189,7 @@ export const NavbarComponent = {
     }
     const pill = el("header-progress-pill");
     if (pill) {
+      pill.style.setProperty("--progress", `${total ? (solvedCount / total) * 100 : 0}%`);
       pill.title = `${solvedCount} of ${total} Questions Solved (${((solvedCount/total)*100).toFixed(0)}%) - Click to open Dashboard`;
     }
   }

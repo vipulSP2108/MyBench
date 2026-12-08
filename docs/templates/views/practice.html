@@ -110,6 +110,13 @@
               <h3 class="example-heading">Explanation:</h3>
               <div id="problem-notes" class="doc-explanation-box"></div>
             </div>
+
+            <div class="q-community">
+              <span>Open-source question.</span>
+              <button type="button" id="btn-improve-question">Improve this question</button>
+              <button type="button" id="btn-add-edge-case">Suggest an edge case</button>
+              <a id="link-question-source" href="https://github.com/vipulSP2108/MyBench/tree/main/questions" target="_blank" rel="noopener">View source</a>
+            </div>
           </div>
 
           <!-- SUBPAGE 2: Editorial & Reference Solution -->
@@ -127,6 +134,13 @@
                 <!-- Approach explanation -->
               </div>
 
+              <div class="editorial-gate" id="editorial-gate">
+                <strong>Try it yourself first</strong>
+                <p>The reference query stays hidden until you ask for it, or until you solve the question.</p>
+                <button type="button" id="btn-reveal-solution" class="btn-md btn-primary">Show solution</button>
+              </div>
+
+              <div id="editorial-solution" hidden>
               <div class="doc-editorial-card">
                 <div class="editorial-head">
                   <span class="editorial-title">MySQL 8.0 Reference Query</span>
@@ -145,6 +159,7 @@
                   <li>Ensure GROUP BY columns match unaggregated SELECT expressions in strict SQL mode.</li>
                   <li>Check tie-breaking ordering requirements when ranking or limiting output.</li>
                 </ul>
+              </div>
               </div>
             </div>
           </div>

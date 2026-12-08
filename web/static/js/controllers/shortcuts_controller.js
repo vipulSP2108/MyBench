@@ -47,6 +47,8 @@ export const ShortcutsController = {
       HomePage.applyTopicsVisibility();
     });
     el("nav-btn-notes")?.addEventListener("click", () => state.emit("switchView", "notes"));
+    el("nav-btn-community")?.addEventListener("click", () => state.emit("switchView", "community"));
+    el("nav-logo")?.addEventListener("keydown", (e) => { if (e.key === "Enter") state.emit("switchView", "home"); });
     el("nav-btn-settings")?.addEventListener("click", () => state.emit("switchView", "settings"));
     el("header-progress-pill")?.addEventListener("click", () => state.emit("switchView", "home"));
     el("btn-theme-toggle")?.addEventListener("click", NavbarComponent.toggleTheme);
@@ -563,7 +565,7 @@ export const ShortcutsController = {
         if (file.name.toLowerCase().endsWith(".json")) {
           SettingsPage.handleImportFileSelect({ target: { files: [file] } });
         } else {
-          showToast("Please drop a valid .json SQLMaster backup file");
+          showToast("Please drop a valid .json MyBench backup file");
         }
       }
     });

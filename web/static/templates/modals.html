@@ -115,6 +115,45 @@
     </div>
   </div>
 
+  <!-- Improve This Question -->
+  <div id="improve-modal" class="modal-backdrop" style="display: none;" role="dialog" aria-modal="true" aria-labelledby="improve-title">
+    <div class="modal-card" style="max-width: 480px; width: calc(100% - 32px);">
+      <div class="modal-header">
+        <div class="modal-title-wrap">
+          <h3 id="improve-title" style="margin: 0; font-size: 16px; font-weight: 600;">Improve this question</h3>
+        </div>
+        <button id="btn-close-improve-modal" class="btn-close-modal" aria-label="Close">&times;</button>
+      </div>
+      <div class="improve-body">
+        <p class="improve-q" id="improve-question-name"></p>
+        <fieldset class="improve-kinds">
+          <label><input type="radio" name="improve-kind" value="wrong" checked><span>Wrong result</span></label>
+          <label><input type="radio" name="improve-kind" value="edge"><span>Missing edge case</span></label>
+          <label><input type="radio" name="improve-kind" value="unclear"><span>Unclear statement</span></label>
+          <label><input type="radio" name="improve-kind" value="other"><span>Something else</span></label>
+        </fieldset>
+        <textarea id="improve-details" class="improve-details" rows="5" aria-label="Details"></textarea>
+        <label class="pq-check"><input type="checkbox" id="improve-include-sql"> Include my current SQL</label>
+        <p class="improve-q">This opens a pre-filled GitHub issue in a new tab. Nothing is posted until you submit it there.</p>
+        <div class="pq-actions" style="justify-content: flex-end;">
+          <button type="button" id="btn-cancel-improve" class="btn-sm btn-secondary">Cancel</button>
+          <button type="button" id="btn-submit-improve" class="btn-sm btn-primary">Continue on GitHub</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Shown after solving a question for the first time -->
+  <div id="solved-card" class="solved-card" style="display: none;" role="status">
+    <button type="button" id="solved-card-close" class="solved-card-close" aria-label="Dismiss">&times;</button>
+    <strong>All test cases passed</strong>
+    <p><span id="solved-card-sub"></span> Did you hit a case the tests don't cover? Share it.</p>
+    <div class="pq-actions">
+      <button type="button" id="solved-card-next" class="btn-sm btn-primary">Next question</button>
+      <button type="button" id="solved-card-edge" class="btn-sm btn-secondary">Suggest an edge case</button>
+    </div>
+  </div>
+
   <!-- Toast Notification -->
   <div id="toast-notification" class="toast" style="display: none;"></div>
 
@@ -125,7 +164,7 @@
   <div id="global-drag-overlay" class="global-drag-overlay" style="display: none;">
     <div class="global-drag-box">
       <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="#38bdf8" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="margin: 0 auto 12px auto; display: block;"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
-      <h3 style="margin: 0 0 6px 0; font-size: 18px; font-weight: 600; color: #ffffff;">Drop SQLMaster Backup (.json) Here</h3>
+      <h3 style="margin: 0 0 6px 0; font-size: 18px; font-weight: 600; color: #ffffff;">Drop MyBench Backup (.json) Here</h3>
       <p style="margin: 0; font-size: 13px; color: #94a3b8;">Release to instantly restore all query drafts, notes, stars, and solved progress</p>
     </div>
   </div>

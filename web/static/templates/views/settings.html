@@ -2,93 +2,20 @@
     <div id="view-settings" class="view-panel">
       <div class="settings-container">
         <div class="settings-header">
-          <h1 class="settings-title">Preferences & Shortcuts</h1>
-          <p class="settings-subtitle">Customize keyboard shortcuts, layout preferences, and editor behavior.</p>
+          <h1 class="settings-title">Settings</h1>
+          <p class="settings-subtitle">Editor, shortcuts and your saved data.</p>
         </div>
 
+        <div class="settings-layout">
+          <nav class="settings-nav" aria-label="Settings sections">
+            <button type="button" data-section="settings-editor" class="active">Editor and display</button>
+            <button type="button" data-section="settings-shortcuts">Keyboard shortcuts</button>
+            <button type="button" data-section="settings-storage">Storage</button>
+            <button type="button" data-section="settings-backup">Backup and restore</button>
+          </nav>
         <div class="settings-cards-list">
-          <!-- Keyboard Shortcuts Section -->
-          <div class="settings-card">
-            <div class="settings-card-header">
-              <h3 style="display: flex; align-items: center; gap: 8px;">
-                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="4" width="20" height="16" rx="2" ry="2"/><line x1="6" y1="8" x2="6" y2="8"/><line x1="10" y1="8" x2="10" y2="8"/><line x1="14" y1="8" x2="14" y2="8"/><line x1="18" y1="8" x2="18" y2="8"/><line x1="6" y1="12" x2="6" y2="12"/><line x1="18" y1="12" x2="18" y2="12"/><line x1="9" y1="16" x2="15" y2="16"/></svg>
-                <span>Keyboard Shortcuts</span>
-              </h3>
-              <p>Configure keys to run tests and baseline preview.</p>
-            </div>
-            <div class="settings-card-body">
-              <div class="setting-row">
-                <div class="setting-info">
-                  <label for="setting-shortcut-run">Submit / Run Tests</label>
-                  <span class="setting-desc">Validates query against all hidden normal, edge, and volume cases.</span>
-                </div>
-                <div class="setting-control">
-                  <select id="setting-shortcut-run" class="control-select">
-                    <option value="cmd-enter">Cmd / Ctrl + Enter (Default)</option>
-                    <option value="shift-enter">Shift + Enter</option>
-                    <option value="cmd-s">Cmd / Ctrl + S</option>
-                  </select>
-                </div>
-              </div>
-
-              <div class="setting-row">
-                <div class="setting-info">
-                  <label for="setting-shortcut-preview">Run Baseline Preview</label>
-                  <span class="setting-desc">Quick test against sample input data only without executing full test suites.</span>
-                </div>
-                <div class="setting-control">
-                  <select id="setting-shortcut-preview" class="control-select">
-                    <option value="cmd-quote">Cmd / Ctrl + ' (Quote)</option>
-                    <option value="cmd-b">Cmd / Ctrl + B</option>
-                    <option value="alt-enter">Alt + Enter</option>
-                  </select>
-                </div>
-              </div>
-
-              <div class="setting-row">
-                <div class="setting-info">
-                  <span>Toggle Question Bank Drawer</span>
-                  <span class="setting-desc">Open or close the left problem list.</span>
-                </div>
-                <div class="setting-control">
-                  <kbd class="shortcut-kbd">Alt + Q</kbd>
-                </div>
-              </div>
-
-              <div class="setting-row">
-                <div class="setting-info">
-                  <span>Previous / Next Question</span>
-                  <span class="setting-desc">Navigate questions in current filtered & sorted order.</span>
-                </div>
-                <div class="setting-control">
-                  <kbd class="shortcut-kbd">Alt + [</kbd> <span style="margin: 0 4px; color: var(--text-muted);">/</span> <kbd class="shortcut-kbd">Alt + ]</kbd>
-                </div>
-              </div>
-
-              <div class="setting-row">
-                <div class="setting-info">
-                  <span>Toggle Comment (Selection or Line)</span>
-                  <span class="setting-desc">Comment or uncomment code with SQL single-line prefix (--).</span>
-                </div>
-                <div class="setting-control">
-                  <kbd class="shortcut-kbd">Cmd / Ctrl + /</kbd>
-                </div>
-              </div>
-
-              <div class="setting-row">
-                <div class="setting-info">
-                  <span>Trigger Autocomplete</span>
-                  <span class="setting-desc">Trigger SQL keywords, functions, or editor words completion menu.</span>
-                </div>
-                <div class="setting-control">
-                  <kbd class="shortcut-kbd">Ctrl + Space</kbd>
-                </div>
-              </div>
-            </div>
-          </div>
-
           <!-- Display & Content Preferences -->
-          <div class="settings-card">
+          <div class="settings-card" id="settings-editor">
             <div class="settings-card-header">
               <h3 style="display: flex; align-items: center; gap: 8px;">
                 <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="13.5" cy="6.5" r=".5" fill="currentColor"/><circle cx="17.5" cy="10.5" r=".5" fill="currentColor"/><circle cx="8.5" cy="7.5" r=".5" fill="currentColor"/><circle cx="6.5" cy="12.5" r=".5" fill="currentColor"/><path d="M12 2C6.5 2 2 6.5 2 12s4.5 10 10 10c.926 0 1.648-.746 1.648-1.688 0-.437-.18-.835-.437-1.125-.29-.289-.438-.652-.438-1.125a1.64 1.64 0 0 1 1.668-1.668h1.996c3.051 0 5.555-2.503 5.555-5.554C21.965 6.012 17.461 2 12 2z"/></svg>
@@ -225,8 +152,88 @@
             </div>
           </div>
 
+          <!-- Keyboard Shortcuts Section -->
+          <div class="settings-card" id="settings-shortcuts">
+            <div class="settings-card-header">
+              <h3 style="display: flex; align-items: center; gap: 8px;">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="4" width="20" height="16" rx="2" ry="2"/><line x1="6" y1="8" x2="6" y2="8"/><line x1="10" y1="8" x2="10" y2="8"/><line x1="14" y1="8" x2="14" y2="8"/><line x1="18" y1="8" x2="18" y2="8"/><line x1="6" y1="12" x2="6" y2="12"/><line x1="18" y1="12" x2="18" y2="12"/><line x1="9" y1="16" x2="15" y2="16"/></svg>
+                <span>Keyboard Shortcuts</span>
+              </h3>
+              <p>Configure keys to run tests and baseline preview.</p>
+            </div>
+            <div class="settings-card-body">
+              <div class="setting-row">
+                <div class="setting-info">
+                  <label for="setting-shortcut-run">Submit / Run Tests</label>
+                  <span class="setting-desc">Validates query against all hidden normal, edge, and volume cases.</span>
+                </div>
+                <div class="setting-control">
+                  <select id="setting-shortcut-run" class="control-select">
+                    <option value="cmd-enter">Cmd / Ctrl + Enter (Default)</option>
+                    <option value="shift-enter">Shift + Enter</option>
+                    <option value="cmd-s">Cmd / Ctrl + S</option>
+                  </select>
+                </div>
+              </div>
+
+              <div class="setting-row">
+                <div class="setting-info">
+                  <label for="setting-shortcut-preview">Run Baseline Preview</label>
+                  <span class="setting-desc">Quick test against sample input data only without executing full test suites.</span>
+                </div>
+                <div class="setting-control">
+                  <select id="setting-shortcut-preview" class="control-select">
+                    <option value="cmd-quote">Cmd / Ctrl + ' (Quote)</option>
+                    <option value="cmd-b">Cmd / Ctrl + B</option>
+                    <option value="alt-enter">Alt + Enter</option>
+                  </select>
+                </div>
+              </div>
+
+              <div class="setting-row">
+                <div class="setting-info">
+                  <span>Toggle Question Bank Drawer</span>
+                  <span class="setting-desc">Open or close the left problem list.</span>
+                </div>
+                <div class="setting-control">
+                  <kbd class="shortcut-kbd">Alt + Q</kbd>
+                </div>
+              </div>
+
+              <div class="setting-row">
+                <div class="setting-info">
+                  <span>Previous / Next Question</span>
+                  <span class="setting-desc">Navigate questions in current filtered & sorted order.</span>
+                </div>
+                <div class="setting-control">
+                  <kbd class="shortcut-kbd">Alt + [</kbd> <span style="margin: 0 4px; color: var(--text-muted);">/</span> <kbd class="shortcut-kbd">Alt + ]</kbd>
+                </div>
+              </div>
+
+              <div class="setting-row">
+                <div class="setting-info">
+                  <span>Toggle Comment (Selection or Line)</span>
+                  <span class="setting-desc">Comment or uncomment code with SQL single-line prefix (--).</span>
+                </div>
+                <div class="setting-control">
+                  <kbd class="shortcut-kbd">Cmd / Ctrl + /</kbd>
+                </div>
+              </div>
+
+              <div class="setting-row">
+                <div class="setting-info">
+                  <span>Trigger Autocomplete</span>
+                  <span class="setting-desc">Trigger SQL keywords, functions, or editor words completion menu.</span>
+                </div>
+                <div class="setting-control">
+                  <kbd class="shortcut-kbd">Ctrl + Space</kbd>
+                </div>
+              </div>
+            </div>
+          </div>
+
           <!-- Browser Storage & Health -->
-          <div class="settings-card">
+          <div class="settings-card" id="settings-storage">
             <div class="settings-card-header">
               <div style="display: flex; justify-content: space-between; align-items: center;">
                 <h3 style="display: flex; align-items: center; gap: 8px;">
@@ -354,7 +361,7 @@
           </div>
 
           <!-- Backup & Data Portability (100% Client-Side) -->
-          <div class="settings-card">
+          <div class="settings-card" id="settings-backup">
             <div class="settings-card-header">
               <h3 style="display: flex; align-items: center; gap: 8px;">
                 <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/><polyline points="7 3 7 8 15 8"/></svg>
@@ -378,7 +385,7 @@
                   <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
                 </div>
                 <div class="backup-dropzone-content">
-                  <div class="backup-dropzone-title">Upload & Restore SQLMaster Backup (.json)</div>
+                  <div class="backup-dropzone-title">Upload & Restore MyBench Backup (.json)</div>
                   <div class="backup-dropzone-subtitle">Drag and drop your backup file here, or click anywhere to choose from computer</div>
                   <div class="backup-dropzone-note">
                     <span class="badge-tag-rec" style="font-size: 10px; padding: 2px 7px;">Instant Restore</span>
@@ -471,6 +478,7 @@
               </div>
             </div>
           </div>
+        </div>
         </div>
       </div>
     </div>

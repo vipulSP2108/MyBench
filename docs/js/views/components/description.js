@@ -7,12 +7,30 @@
 import { state, isQuestionSolved, isQuestionAttempted } from "../../models/state.js";
 import { el, escapeHTML, showToast } from "../../utils.js";
 
+/** Slugs whose solution the user asked to see during this visit. */
+const revealed = new Set();
+
 export const DescriptionComponent = {
+  applySolutionGate(slug) {
+    const open = isQuestionSolved(slug) || revealed.has(slug);
+    const gate = el("editorial-gate");
+    const solution = el("editorial-solution");
+    if (gate) gate.hidden = open;
+    if (solution) solution.hidden = !open;
+    const btn = el("btn-reveal-solution");
+    if (btn) btn.onclick = () => {
+      revealed.add(slug);
+      DescriptionComponent.applySolutionGate(slug);
+    };
+  },
+
   formatTextToParagraphs(text) {
     if (!text) return "";
     const paragraphs = text.split(/\n\s*\n/).filter(Boolean);
     return paragraphs.map(p => {
-      const formatted = escapeHTML(p.trim()).replace(/`([^`]+)`/g, "<code>$1</code>");
+      const formatted = escapeHTML(p.trim())
+        .replace(/`([^`]+)`/g, "<code>$1</code>")
+        .replace(/\*\*([^*\n]+)\*\*/g, "<strong>$1</strong>");
       return `<p class="problem-p">${formatted}</p>`;
     }).join("");
   },
@@ -200,6 +218,8 @@ export const DescriptionComponent = {
         notesSec.style.display = "none";
       }
     }
+
+    DescriptionComponent.applySolutionGate(q.slug);
 
     const refCode = el("reference-sql-code");
     if (refCode) {

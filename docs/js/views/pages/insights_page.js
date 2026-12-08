@@ -1,7 +1,7 @@
 /**
  * Insights Page
  * Progress overview: topic mastery, difficulty and company coverage,
- * a 20-week activity heatmap and suggested next questions.
+ * a year-long activity heatmap and suggested next questions.
  */
 
 import { state } from "../../models/state.js";
@@ -24,11 +24,16 @@ export const InsightsPage = {
       : `${solved} of ${total} solved, ${total - solved} to go.`;
 
     el("ins-stats").innerHTML = [
-      [`${solved}/${total}`, "Solved"],
-      [attempted, "In progress"],
-      [Activity.currentStreak(), "Day streak"],
-      [Activity.solvesInLastDays(7), "Solved this week"]
-    ].map(([v, l]) => `<div class="ins-stat"><b>${v}</b><span>${l}</span></div>`).join("");
+      [`${solved}/${total}`, "Solved", `${Math.round((solved / total) * 100)}% of the bank`],
+      [attempted, "In progress", "Started, not yet solved"],
+      [Activity.currentStreak(), "Day streak", `Best: ${Activity.longestStreak()}`],
+      [Activity.solvesInLastDays(7), "Solved this week", "Last 7 days"]
+    ].map(([v, l, hint]) => `<div class="ins-stat"><b>${v}</b><span>${l}</span><small>${hint}</small></div>`).join("");
+
+    el("ins-continue").onclick = () => {
+      const target = HomePage.getContinueTarget();
+      if (target) state.emit("navigateToQuestion", target.slug);
+    };
 
     // Topics (weakest first so gaps are obvious)
     const topics = HomePage.topicStats().sort((a, b) => a.pct - b.pct);
@@ -56,13 +61,13 @@ export const InsightsPage = {
     el("ins-companies").innerHTML = Object.entries(byCo).sort((a, b) => b[1].n - a[1].n).slice(0, 6).map(([c, v]) =>
       `<div class="ins-row" style="cursor:default"><span>${escapeHTML(c)}</span>${bar(v.s / v.n)}<span class="ins-num">${v.s}/${v.n}</span></div>`).join("");
 
-    // Heatmap: 20 weeks, columns are weeks (Sun-Sat), ending with the current week
+    // Heatmap: 52 weeks, columns are weeks (Sun-Sat), ending with the current week
     const data = Activity.all();
     const end = new Date();
     const start = new Date(end);
-    start.setDate(end.getDate() - end.getDay() - 19 * 7);
+    start.setDate(end.getDate() - end.getDay() - 51 * 7);
     let cells = "";
-    for (let i = 0; i < 20 * 7; i++) {
+    for (let i = 0; i < 52 * 7; i++) {
       const d = new Date(start);
       d.setDate(start.getDate() + i);
       if (d > end) { cells += `<i style="visibility:hidden"></i>`; continue; }
@@ -72,6 +77,8 @@ export const InsightsPage = {
       cells += `<i class="${lvl}" title="${dayKey(d)}: ${n} action${n === 1 ? "" : "s"}"></i>`;
     }
     el("ins-heat").innerHTML = cells;
+    const scroller = el("ins-heat-scroll");
+    if (scroller) scroller.scrollLeft = scroller.scrollWidth; // newest weeks first on small screens
 
     // Suggested next: easiest unsolved question in each of the weakest topics
     const rank = { Easy: 1, Medium: 2, Hard: 3 };
