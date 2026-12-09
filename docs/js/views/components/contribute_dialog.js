@@ -4,7 +4,7 @@
  */
 
 import { state } from "../../models/state.js";
-import { issueURL, LINKS, TEMPLATES } from "../../models/contribute.js";
+import { issueURL, recordContribution, LINKS, TEMPLATES } from "../../models/contribute.js";
 import { el } from "../../utils.js";
 import { EditorComponent } from "./editor.js";
 
@@ -57,7 +57,9 @@ export const ContributeDialog = {
     if (el("improve-include-sql").checked) {
       body += `\n### My SQL\n\`\`\`sql\n${EditorComponent.getQueryCode().trim()}\n\`\`\`\n`;
     }
-    const { url } = issueURL({ title: `[${kind.title}] ${q.title}`, body, template: kind.template });
+    const title = `[${kind.title}] ${q.title}`;
+    const { url } = issueURL({ title, body, template: kind.template });
+    recordContribution({ title, url });
     window.open(url, "_blank", "noopener");
     ContributeDialog.close();
   },

@@ -4,7 +4,16 @@
  */
 
 import { state, syncAttemptedSlugs } from "./state.js";
-import { el, escapeHTML, formatBytes, showToast } from "../utils.js";
+import { confirmDialog } from "../views/components/dialog.js";
+import { contributionHistory, clearContributionHistory } from "./contribute.js";
+import { formatBytes, showToast } from "../utils.js";
+
+const readJSON = (key) => {
+  try { return JSON.parse(localStorage.getItem(key) || "{}"); } catch (e) { return {}; }
+};
+
+const keysStartingWith = (...prefixes) =>
+  Object.keys(localStorage).filter(key => prefixes.some(prefix => key.startsWith(prefix)));
 
 export const Storage = {
   formatBytes,
@@ -43,7 +52,10 @@ export const Storage = {
           key === "sqlmaster_solved" ||
           key === "sqlmaster_attempted" ||
           key === "sqlmaster_starred" ||
-          key === "sqlmaster_total_submissions"
+          key === "sqlmaster_total_submissions" ||
+          key === "sqlmaster_solve_log" ||
+          key === "sqlmaster_activity" ||
+          key === "sqlmaster_contributions"
         ) {
           categories.progress.bytes += itemBytes;
         } else if (key.startsWith("sqlmaster_cached_") || key.startsWith("sqlmaster_qdetail_")) {
@@ -134,6 +146,9 @@ export const Storage = {
       notes: state.userNotes,
       drafts: drafts,
       submissions: subCount,
+      activity: readJSON("sqlmaster_activity"),
+      solve_log: readJSON("sqlmaster_solve_log"),
+      contributions: contributionHistory(),
       settings: state.settings,
       ui_preferences: {
         theme: localStorage.getItem("sqlmaster_theme") || "light",
@@ -152,7 +167,7 @@ export const Storage = {
     a.download = `sqlmaster_full_backup_${new Date().toISOString().slice(0, 10)}.json`;
     a.click();
     URL.revokeObjectURL(url);
-    showToast(`Full Backup downloaded (${Object.keys(drafts).length} drafts, ${state.solvedSlugs.size} solved)`);
+    showToast("Full backup downloaded");
   },
 
   exportCompactBackup() {
@@ -177,6 +192,9 @@ export const Storage = {
       starred_details: starredDetails,
       notes: state.userNotes,
       submissions: subCount,
+      activity: readJSON("sqlmaster_activity"),
+      solve_log: readJSON("sqlmaster_solve_log"),
+      contributions: contributionHistory(),
       settings: state.settings,
       exported_at: new Date().toISOString()
     };
@@ -188,7 +206,7 @@ export const Storage = {
     a.download = `sqlmaster_compact_backup_${new Date().toISOString().slice(0, 10)}.json`;
     a.click();
     URL.revokeObjectURL(url);
-    showToast("Compact Backup downloaded");
+    showToast("Progress backup downloaded");
   },
 
   exportStudyGuide() {
@@ -200,7 +218,7 @@ export const Storage = {
 
     const solvedQuestions = state.questions.filter(q => state.solvedSlugs.has(q.slug));
     if (solvedQuestions.length === 0) {
-      showToast("No solved problems to export yet! Solve questions to build your study guide.");
+      showToast("Solve a question first, then export the guide");
       return;
     }
 
@@ -211,11 +229,11 @@ export const Storage = {
 
     solvedQuestions.forEach((q, idx) => {
       md += `### ${idx + 1}. ${q.title} <a id="${q.slug}"></a>\n\n`;
-      md += `**Difficulty:** ${q.difficulty} | **Company:** ${q.company || "General"} | **Tests:** ${q.test_case_count}\n\n`;
+      md += `**Difficulty:** ${q.difficulty} | **Company:** ${q.company || "General"}\n\n`;
       if (state.userNotes[q.slug]) {
         md += `#### Personal Notes & Approach\n> ${state.userNotes[q.slug].replace(/\n/g, "\n> ")}\n\n`;
       }
-      const draft = Storage.getDraft(q.slug) || q.solution_sql || "-- No saved draft";
+      const draft = localStorage.getItem(`sqlmaster_draft_${q.slug}`) || "-- No saved query";
       md += `#### Solution Query (MySQL 8.0)\n\`\`\`sql\n${draft.trim()}\n\`\`\`\n\n---\n\n`;
     });
 
@@ -228,7 +246,7 @@ export const Storage = {
     a.click();
     document.body.removeChild(a);
     URL.revokeObjectURL(url);
-    showToast(`Study guide downloaded: ${solvedQuestions.length} questions included!`);
+    showToast(`Study guide downloaded with ${solvedQuestions.length} question${solvedQuestions.length === 1 ? "" : "s"}`);
   },
 
   applyRestoreData(data, mode = "merge") {
@@ -327,6 +345,22 @@ export const Storage = {
         }
       }
 
+      // Practice history
+      for (const [field, key] of [["activity", "sqlmaster_activity"], ["solve_log", "sqlmaster_solve_log"]]) {
+        if (isReplace) localStorage.removeItem(key);
+        if (data[field] && typeof data[field] === "object") {
+          localStorage.setItem(key, JSON.stringify({ ...data[field], ...readJSON(key) }));
+        }
+      }
+
+      // Drafts taken to GitHub
+      if (Array.isArray(data.contributions)) {
+        if (isReplace) clearContributionHistory();
+        const known = new Set(contributionHistory().map(item => item.title));
+        const merged = [...contributionHistory(), ...data.contributions.filter(item => item && !known.has(item.title))];
+        localStorage.setItem("sqlmaster_contributions", JSON.stringify(merged.slice(0, 20)));
+      }
+
       // 7. Settings
       if (data.settings && typeof data.settings === "object") {
         state.settings = { ...state.settings, ...data.settings };
@@ -343,84 +377,64 @@ export const Storage = {
       }
 
       state.emit("storageUpdated");
-      showToast(`🎉 Restore successful: ${state.solvedSlugs.size} solved, ${restoredDraftsCount} drafts, ${state.starredSlugs.size} starred`);
+      showToast(`Restored: ${state.solvedSlugs.size} solved, ${restoredDraftsCount} drafts, ${state.starredSlugs.size} saved`);
       return true;
     } catch (err) {
       console.error("Apply restore error:", err);
-      showToast("Error applying restore: " + err.message);
+      showToast(`Could not restore: ${err.message}`, "error");
       return false;
     }
   },
 
-  clearDraftsOnly() {
-    const draftKeys = [];
-    for (let i = 0; i < localStorage.length; i++) {
-      const key = localStorage.key(i);
-      if (key && key.startsWith("sqlmaster_draft_")) {
-        draftKeys.push(key);
-      }
-    }
+  async clearDraftsOnly() {
+    const keys = keysStartingWith("sqlmaster_draft_");
+    if (!keys.length) return showToast("There are no drafts to delete");
 
-    if (draftKeys.length === 0) {
-      showToast("No saved SQL drafts found to clear");
-      return;
-    }
-
-    if (confirm(`Are you sure you want to clear ${draftKeys.length} saved SQL drafts? Your solved/attempted counts, stars, and notes will NOT be affected.`)) {
-      draftKeys.forEach(k => localStorage.removeItem(k));
-      if (state.currentQuestion && state.editor) {
-        state.editor.setValue("");
-      }
-      state.emit("storageUpdated");
-      showToast(`Cleared ${draftKeys.length} saved SQL drafts from storage`);
-    }
+    const ok = await confirmDialog({
+      title: "Delete all query drafts?",
+      body: "Progress, saved questions and notes are kept.",
+      confirmLabel: "Delete drafts",
+      tone: "danger"
+    });
+    if (!ok) return;
+    keys.forEach(key => localStorage.removeItem(key));
+    state.emit("draftsCleared", keys.map(key => key.slice("sqlmaster_draft_".length)));
+    state.emit("storageUpdated");
+    showToast("Drafts deleted");
   },
 
-  factoryResetAll() {
-    const code = prompt('WARNING: This will completely erase ALL solved questions, notes, drafts, and preferences.\n\nType "RESET" to confirm:');
-    if (code === "RESET") {
-      const keysToRemove = [];
-      for (let i = 0; i < localStorage.length; i++) {
-        const key = localStorage.key(i);
-        if (key && key.startsWith("sqlmaster_")) {
-          keysToRemove.push(key);
-        }
-      }
-      keysToRemove.forEach(k => localStorage.removeItem(k));
-      state.solvedSlugs.clear();
-      state.attemptedSlugs.clear();
-      state.starredSlugs.clear();
-      state.userNotes = {};
-      if (state.editor) state.editor.setValue("");
-      state.emit("storageUpdated");
-      showToast("Factory reset complete. All local data cleared.");
-    }
+  async factoryResetAll() {
+    const ok = await confirmDialog({
+      title: "Erase all data?",
+      body: "Progress, saved questions, notes, drafts and preferences are removed from this browser. This can't be undone.",
+      confirmLabel: "Erase everything",
+      tone: "danger",
+      requireText: "RESET"
+    });
+    if (!ok) return;
+    keysStartingWith("sqlmaster_").forEach(key => localStorage.removeItem(key));
+    location.hash = "home";
+    location.reload(); // start from a clean slate, including theme and layout
   },
 
-  freeOfflineCache() {
-    const cacheKeys = [];
-    for (let i = 0; i < localStorage.length; i++) {
-      const key = localStorage.key(i);
-      if (key && (key.startsWith("sqlmaster_cached_") || key.startsWith("sqlmaster_qdetail_"))) {
-        cacheKeys.push(key);
-      }
-    }
+  async freeOfflineCache() {
+    const keys = keysStartingWith("sqlmaster_cached_", "sqlmaster_qdetail_");
+    if (!keys.length) return showToast("There is no offline copy to remove");
 
-    if (cacheKeys.length === 0) {
-      showToast("No offline question cache in LocalStorage to clear");
-      return;
-    }
-
-    if (confirm(`Remove offline question cache (${cacheKeys.length} items, ~2.5 MB) from LocalStorage to reclaim space?\n\nYour SQL query drafts, personal notes, and solved progress will remain 100% safe.`)) {
-      cacheKeys.forEach(k => localStorage.removeItem(k));
-      state.emit("storageUpdated");
-      showToast("Reclaimed ~2.5 MB of LocalStorage!");
-    }
+    const ok = await confirmDialog({
+      title: "Remove the offline copy?",
+      body: "Questions are downloaded again when you need them. Your own data is not affected.",
+      confirmLabel: "Remove"
+    });
+    if (!ok) return;
+    keys.forEach(key => localStorage.removeItem(key));
+    state.emit("storageUpdated");
+    showToast("Offline copy removed");
   },
 
   async precacheAllQuestionsForOffline(showFeedback = true) {
     try {
-      if (showFeedback) showToast("Caching all 100 questions locally for offline practice...");
+      if (showFeedback) showToast("Saving questions for offline use…");
       let allData = null;
       for (const url of ["data/questions-all.json", "/data/questions-all.json", "/api/questions-all", "api/questions-all"]) {
         try {
@@ -447,11 +461,11 @@ export const Storage = {
       const count = Object.keys(allData).length;
       state.emit("storageUpdated");
       if (showFeedback) {
-        showToast(`Success! All ${count} questions & schemas cached offline.`);
+        showToast(`${count} questions saved for offline use`);
       }
     } catch (err) {
       console.error("Precache failed:", err);
-      if (showFeedback) showToast("Precache failed: " + err.message);
+      if (showFeedback) showToast(`Could not save questions: ${err.message}`, "error");
     }
   }
 };

@@ -28,27 +28,19 @@ export const NavbarComponent = {
     } catch (e) {}
   },
 
-  /** Highlights the mode menu entry that matches the current theme + colour scheme. */
+  /** Highlights the theme menu entry that matches the current theme + colour scheme. */
   syncThemeMenu() {
-    document.querySelectorAll(".header-theme-option").forEach(btn => {
-      const match = btn.dataset.themeVal === state.theme && btn.dataset.codeVal === state.codeTheme;
+    document.querySelectorAll(".header-theme-option, .theme-card").forEach(btn => {
+      const match = btn.dataset.themeVal === state.theme &&
+        (btn.dataset.codeVal === state.codeTheme || state.theme === "light" && btn.dataset.themeVal === "light");
       btn.classList.toggle("active", match);
+      btn.setAttribute("aria-pressed", String(match));
     });
-    const toggle = el("btn-theme-toggle");
-    if (toggle) {
-      const nextMode = state.theme === "dark" ? "light" : "dark";
-      const name = NavbarComponent.labelFor(nextMode, NavbarComponent.lastCodeFor(nextMode));
-      toggle.title = `Switch to ${name} (hover for all modes)`;
-    }
   },
 
   labelFor(mode, code) {
-    const map = {
-      "light-syntax": mode === "light" ? "Clean Light Mode" : "Dark (Charcoal & Green)",
-      "green-syntax": "Dark (Midnight Navy)",
-      "dark-syntax": "Dark (Classic Purple)"
-    };
-    return map[code] || (mode === "dark" ? "Dark Mode" : "Light Mode");
+    if (mode === "light") return "Paper";
+    return { "light-syntax": "Charcoal", "green-syntax": "Midnight", "dark-syntax": "Violet" }[code] || "Dark";
   },
 
   applyTheme(themeName) {
@@ -82,7 +74,6 @@ export const NavbarComponent = {
     const code = NavbarComponent.lastCodeFor(next);
     NavbarComponent.applyTheme(next);
     NavbarComponent.applyCodeTheme(code);
-    showToast(`Switched to ${NavbarComponent.labelFor(next, code)}`);
   },
 
   applyCodeTheme(themeName, isPlain = null) {
@@ -118,45 +109,16 @@ export const NavbarComponent = {
     document.documentElement.setAttribute("data-syntax-mode", state.plainMode ? "plain" : "highlighted");
     document.body.setAttribute("data-syntax-mode", state.plainMode ? "plain" : "highlighted");
 
-    const themeLabel = el("theme-btn-label");
-    if (themeLabel) {
-      const labelMap = {
-        "light-syntax": "Light Syntax",
-        "green-syntax": "Green Syntax",
-        "dark-syntax": "Dark Syntax"
-      };
-      themeLabel.textContent = labelMap[state.codeTheme] || "Light Syntax";
-    }
-
-    const themeIndicator = el("editor-theme-indicator");
-    if (themeIndicator) {
-      const labelMap = {
-        "light-syntax": "Light Syntax",
-        "green-syntax": "Green Syntax",
-        "dark-syntax": "Dark Syntax"
-      };
-      themeIndicator.textContent = labelMap[state.codeTheme] || "Light Syntax";
-    }
-
     const plainBadge = el("editor-plain-badge");
-    if (plainBadge) {
-      plainBadge.style.display = state.plainMode ? "inline-block" : "none";
-    }
+    if (plainBadge) plainBadge.hidden = !state.plainMode;
 
     const plainBtn = el("btn-toggle-plain-mode");
-    const plainText = el("plain-btn-text");
     if (plainBtn) {
       plainBtn.classList.toggle("active", state.plainMode);
-    }
-    if (plainText) {
-      plainText.textContent = state.plainMode ? "Interview Mode (ON)" : "Interview Mode";
+      plainBtn.setAttribute("aria-pressed", String(state.plainMode));
     }
 
     NavbarComponent.syncThemeMenu();
-
-    document.querySelectorAll(".theme-menu-item").forEach(item => {
-      item.classList.toggle("active", item.dataset.themeId === state.codeTheme);
-    });
 
     const settingCodeTheme = el("setting-code-theme");
     if (settingCodeTheme) settingCodeTheme.value = state.codeTheme;
@@ -164,33 +126,24 @@ export const NavbarComponent = {
     const settingPlainMode = el("setting-plain-mode");
     if (settingPlainMode) settingPlainMode.checked = state.plainMode;
 
-    if (state.editor) {
-      state.editor.refresh();
-    }
+    if (state.editor) state.editor.refresh();
   },
 
   togglePlainMode() {
     const next = !state.plainMode;
     NavbarComponent.applyCodeTheme(null, next);
-    if (next) {
-      showToast(state.theme === "dark" ? "Interview Mode: Plain White text enabled (No syntax hints)" : "Interview Mode: Plain Black text enabled (No syntax hints)");
-    } else {
-      const labelMap = { "light-syntax": "Light Syntax", "green-syntax": "Green Syntax", "dark-syntax": "Dark Syntax" };
-      showToast(`Syntax colors restored (${labelMap[state.codeTheme] || state.codeTheme})`);
-    }
+    showToast(next ? "Interview mode on: no syntax colours or suggestion labels" : "Interview mode off");
   },
 
   updateProgressUI() {
     const solvedCount = state.solvedSlugs.size;
     const total = state.questions.length || 100;
     const textEl = el("solved-stats-text");
-    if (textEl) {
-      textEl.textContent = `${solvedCount} / ${total}`;
-    }
+    if (textEl) textEl.textContent = `${solvedCount} / ${total}`;
     const pill = el("header-progress-pill");
     if (pill) {
       pill.style.setProperty("--progress", `${total ? (solvedCount / total) * 100 : 0}%`);
-      pill.title = `${solvedCount} of ${total} Questions Solved (${((solvedCount/total)*100).toFixed(0)}%) - Click to open Dashboard`;
+      pill.title = `${solvedCount} of ${total} solved`;
     }
   }
 };

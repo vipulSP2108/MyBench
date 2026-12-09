@@ -2,7 +2,8 @@
  * Contribution Model
  * Repository links, pre-filled GitHub issue URLs and the parser that turns the
  * question builder's plain-text input into the questions/*.json shape.
- * Nothing here sends data anywhere: links only open when the user clicks them.
+ * Nothing here sends data anywhere: links only open when the user clicks them,
+ * and the history of drafts taken to GitHub stays in this browser.
  */
 
 export const REPO_URL = "https://github.com/vipulSP2108/MyBench";
@@ -32,6 +33,31 @@ export function issueURL({ title, body, template }) {
   const url = build(body);
   if (url.length <= MAX_URL) return { url, fits: true };
   return { url: build("_Paste the copied content here._"), fits: false };
+}
+
+const HISTORY_KEY = "sqlmaster_contributions";
+
+/**
+ * Drafts this browser handed to GitHub, newest first. We can't know whether they
+ * were posted. Only repository links survive, since backups can be hand-edited.
+ */
+export function contributionHistory() {
+  try {
+    const list = JSON.parse(localStorage.getItem(HISTORY_KEY) || "[]");
+    return Array.isArray(list) ? list.filter(item => String(item?.url).startsWith(`${REPO_URL}/`)) : [];
+  } catch (e) {
+    return [];
+  }
+}
+
+export function recordContribution({ title, url }) {
+  const others = contributionHistory().filter(item => item.title !== title);
+  const list = [{ title, url, at: new Date().toISOString() }, ...others].slice(0, 20);
+  try { localStorage.setItem(HISTORY_KEY, JSON.stringify(list)); } catch (e) {}
+}
+
+export function clearContributionHistory() {
+  localStorage.removeItem(HISTORY_KEY);
 }
 
 export function slugify(text) {

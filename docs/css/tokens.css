@@ -1,0 +1,187 @@
+/* =====================================================================
+   MyBench design tokens.
+   Every colour, size and radius used by the app is defined here.
+   Themes override tokens only; components never need theme selectors.
+   ===================================================================== */
+
+:root {
+  --font-ui: "IBM Plex Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+
+  --fs-xs: 0.719rem;
+  --fs-s: 0.8125rem;
+  --fs-m: 0.875rem;
+  --fs-l: 1rem;
+  --fs-xl: 1.25rem;
+  --fs-2xl: 1.625rem;
+  --fs-3xl: 2.25rem;
+
+  --r-s: 5px;
+  --r-m: 8px;
+  --r-l: 12px;
+
+  --header-h: 52px;
+  --page-w: 1180px;
+
+  /* Paper (light) */
+  --bg: #f6f6f3;
+  --surface: #ffffff;
+  --surface-2: #f0f0ec;
+  --surface-3: #e8e8e2;
+  --line: #e2e1da;
+  --line-2: #cbc9c0;
+  --text: #17181d;
+  --text-2: #41444d;
+  --text-3: #666a75;
+  --accent: #3445cf;
+  --accent-hover: #2937ad;
+  --accent-soft: #ebedfc;
+  --accent-text: #2c3bb8;
+  --on-accent: #ffffff;
+  --ok: #157045;
+  --ok-soft: #e4f3ea;
+  --warn: #8a5a00;
+  --warn-soft: #faefd6;
+  --bad: #b92d36;
+  --bad-soft: #fbe9ea;
+  --shadow-1: 0 1px 2px rgba(23, 24, 29, 0.06);
+  --shadow-2: 0 12px 32px rgba(23, 24, 29, 0.16), 0 2px 8px rgba(23, 24, 29, 0.08);
+  --scrim: rgba(20, 21, 26, 0.42);
+
+  /* Editor */
+  --code-bg: #ffffff;
+  --code-line: #f4f4fa;
+  --code-gutter: #9a9da8;
+  --code-select: #dcdffa;
+  --syn-kw: #3445cf;
+  --syn-fn: #8a3ffc;
+  --syn-str: #157045;
+  --syn-num: #a8510a;
+  --syn-com: #84878f;
+  --syn-var: #17181d;
+  --syn-op: #55585f;
+  color-scheme: light;
+}
+
+/* Light interface with alternative editor palettes */
+[data-theme="light"][data-code-theme="green-syntax"] {
+  --syn-kw: #0f766e;
+  --syn-fn: #1d4ed8;
+  --syn-str: #3f6212;
+  --syn-num: #9a3412;
+}
+
+[data-theme="light"][data-code-theme="dark-syntax"] {
+  --code-bg: #282a36;
+  --code-line: #30323f;
+  --code-gutter: #7c80a0;
+  --code-select: #44475a;
+  --syn-kw: #ff79c6;
+  --syn-fn: #8be9fd;
+  --syn-str: #f1fa8c;
+  --syn-num: #bd93f9;
+  --syn-com: #8a8fb5;
+  --syn-var: #f8f8f2;
+  --syn-op: #ff79c6;
+}
+
+/* Shared by every dark theme */
+[data-theme="dark"] {
+  --ok: #4fca8e;
+  --ok-soft: rgba(79, 202, 142, 0.13);
+  --warn: #e5ad45;
+  --warn-soft: rgba(229, 173, 69, 0.13);
+  --bad: #f37e84;
+  --bad-soft: rgba(243, 126, 132, 0.13);
+  --shadow-1: 0 1px 2px rgba(0, 0, 0, 0.35);
+  --shadow-2: 0 16px 40px rgba(0, 0, 0, 0.55), 0 2px 10px rgba(0, 0, 0, 0.35);
+  --scrim: rgba(4, 5, 8, 0.66);
+  color-scheme: dark;
+}
+
+/* Charcoal and green */
+[data-theme="dark"][data-code-theme="light-syntax"] {
+  --bg: #111212;
+  --surface: #181a19;
+  --surface-2: #202322;
+  --surface-3: #2a2e2c;
+  --line: #2a2e2c;
+  --line-2: #3d4340;
+  --text: #ebeeec;
+  --text-2: #c0c6c3;
+  --text-3: #919894;
+  --accent: #46c98b;
+  --accent-hover: #62d8a0;
+  --accent-soft: rgba(70, 201, 139, 0.14);
+  --accent-text: #6bdca6;
+  --on-accent: #07130d;
+  --code-bg: #151716;
+  --code-line: #1e2120;
+  --code-gutter: #6c7370;
+  --code-select: #2d443a;
+  --syn-kw: #6bdca6;
+  --syn-fn: #7cc4ff;
+  --syn-str: #e8c27a;
+  --syn-num: #f0a27a;
+  --syn-com: #79817d;
+  --syn-var: #ebeeec;
+  --syn-op: #a9b0ad;
+}
+
+/* Midnight navy */
+[data-theme="dark"][data-code-theme="green-syntax"] {
+  --bg: #090e18;
+  --surface: #101725;
+  --surface-2: #182133;
+  --surface-3: #212c42;
+  --line: #1f2a3f;
+  --line-2: #31405d;
+  --text: #e8eefb;
+  --text-2: #bcc8df;
+  --text-3: #8997b3;
+  --accent: #52bdf2;
+  --accent-hover: #77ccf6;
+  --accent-soft: rgba(82, 189, 242, 0.14);
+  --accent-text: #74c9f5;
+  --on-accent: #06121c;
+  --code-bg: #0d1421;
+  --code-line: #142035;
+  --code-gutter: #5c6a88;
+  --code-select: #223a5c;
+  --syn-kw: #52bdf2;
+  --syn-fn: #5eead4;
+  --syn-str: #a7e08a;
+  --syn-num: #fbb36b;
+  --syn-com: #6f7f9e;
+  --syn-var: #e8eefb;
+  --syn-op: #93a4c3;
+}
+
+/* Graphite and violet */
+[data-theme="dark"][data-code-theme="dark-syntax"] {
+  --bg: #15161d;
+  --surface: #1d1f29;
+  --surface-2: #262834;
+  --surface-3: #313342;
+  --line: #2d2f3d;
+  --line-2: #43465a;
+  --text: #f1f1f6;
+  --text-2: #c6c8d8;
+  --text-3: #979ab3;
+  --accent: #b69cfb;
+  --accent-hover: #c9b5fd;
+  --accent-soft: rgba(182, 156, 251, 0.15);
+  --accent-text: #c4aefc;
+  --on-accent: #17112b;
+  --code-bg: #1a1b24;
+  --code-line: #242633;
+  --code-gutter: #6d7192;
+  --code-select: #3b3e57;
+  --syn-kw: #ff86c8;
+  --syn-fn: #8be9fd;
+  --syn-str: #eef59a;
+  --syn-num: #c4a5fb;
+  --syn-com: #8085a8;
+  --syn-var: #f1f1f6;
+  --syn-op: #ff9fd2;
+}

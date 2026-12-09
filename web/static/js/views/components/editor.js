@@ -621,7 +621,7 @@ export const EditorComponent = {
     if (window.CodeMirror) {
       state.editor = CodeMirror.fromTextArea(editorTextarea, {
         mode: "text/x-mysql",
-        theme: "dracula",
+        theme: "mybench",
         lineNumbers: true,
         lineWrapping: true,
         indentWithTabs: false,
@@ -735,7 +735,7 @@ export const EditorComponent = {
       state.editor.on("change", () => {
         const saveEl = el("editor-status-saved");
         if (saveEl) {
-          saveEl.textContent = "Saving...";
+          saveEl.textContent = "Saving…";
           saveEl.classList.remove("saved");
         }
         if (saveTimeout) clearTimeout(saveTimeout);
@@ -744,7 +744,7 @@ export const EditorComponent = {
             localStorage.setItem(`sqlmaster_draft_${state.currentQuestion.slug}`, state.editor.getValue());
           }
           if (saveEl) {
-            saveEl.innerHTML = `<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg> <span>Saved</span>`;
+            saveEl.textContent = "Saved";
             saveEl.classList.add("saved");
           }
         }, 300);
@@ -793,16 +793,15 @@ export const EditorComponent = {
       "date_add", "date_sub", "now", "curdate", "asc", "desc"
     ];
     const kwRegex = new RegExp(`\\b(${keywords.join("|")})\\b`, "gi");
-    let formatted = raw.replace(kwRegex, (m) => m.toUpperCase());
+    let formatted = state.settings.autoFormat ? raw.replace(kwRegex, (m) => m.toUpperCase()) : raw;
 
     const clauses = ["FROM", "WHERE", "GROUP BY", "HAVING", "ORDER BY", "LIMIT", "LEFT JOIN", "RIGHT JOIN", "INNER JOIN", "CROSS JOIN", "JOIN"];
     clauses.forEach(clause => {
-      const re = new RegExp(`([^\\n])\\s+(${clause})\\b`, "g");
+      const re = new RegExp(`([^\\n])\\s+(${clause})\\b`, "gi");
       formatted = formatted.replace(re, "$1\n$2");
     });
 
     EditorComponent.setQueryCode(formatted);
-    showToast("SQL formatted (Cmd+Shift+F)");
   },
 
   applySettingsToEditor() {
@@ -886,11 +885,6 @@ export const EditorComponent = {
       });
     }
 
-    const count = endLine - startLine + 1;
-    const toastMsg = shouldComment
-      ? (count > 1 ? `Commented ${count} lines (--)` : "Commented line (--)")
-      : (count > 1 ? `Uncommented ${count} lines (--)` : "Uncommented line (--)");
-    showToast(toastMsg);
   },
 
   toggleSqlCommentTextarea(tx) {
@@ -933,8 +927,5 @@ export const EditorComponent = {
     tx.value = val.substring(0, lineStart) + replaced + val.substring(lineEnd);
     tx.selectionStart = lineStart;
     tx.selectionEnd = lineStart + replaced.length;
-
-    const count = lines.length;
-    showToast(shouldComment ? (count > 1 ? `Commented ${count} lines (--)` : "Commented line (--)") : (count > 1 ? `Uncommented ${count} lines (--)` : "Uncommented line (--)"));
   }
 };

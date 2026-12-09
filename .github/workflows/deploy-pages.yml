@@ -23,6 +23,12 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v4
+        with:
+          fetch-depth: 0 # contributor credits are read from the full history
+
+      - name: Build contributor data
+        run: python3 scripts/export_community.py
+        continue-on-error: true # never block a deploy over attribution
 
       - name: Setup Pages
         uses: actions/configure-pages@v5

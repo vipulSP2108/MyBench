@@ -5,11 +5,26 @@
 
 import { state } from "./state.js";
 import { compareResults } from "./comparator.js";
-import { showToast } from "../utils.js";
 
 let duckDBModule = null;
 let duckDBInstance = null;
 let duckDBInitPromise = null;
+let serverCheck = null;
+
+/**
+ * The Python server is optional. Ask once with a plain GET, so queries are never
+ * posted to a host that doesn't run it (GitHub Pages never does).
+ */
+function hasServer() {
+  if (!serverCheck) {
+    serverCheck = location.hostname.endsWith("github.io")
+      ? Promise.resolve(false)
+      : fetch("/api/stats", { signal: AbortSignal.timeout(1500) })
+        .then(res => res.ok && (res.headers.get("content-type") || "").includes("application/json"))
+        .catch(() => false);
+  }
+  return serverCheck;
+}
 
 export const Engine = {
   async getDuckDB() {
@@ -18,7 +33,7 @@ export const Engine = {
 
     duckDBInitPromise = (async () => {
       try {
-        showToast("Initializing in-browser SQL engine (WebAssembly)...");
+        state.emit("engineLoading", true);
         if (!duckDBModule) {
           duckDBModule = await import("https://cdn.jsdelivr.net/npm/@duckdb/duckdb-wasm@1.28.0/+esm");
         }
@@ -28,7 +43,7 @@ export const Engine = {
           new Blob([`importScripts("${bundle.mainWorker}");`], { type: "text/javascript" })
         );
         const worker = new Worker(worker_url);
-        const logger = new duckDBModule.ConsoleLogger();
+        const logger = new duckDBModule.VoidLogger(); // the default logger prints every query
         const db = new duckDBModule.AsyncDuckDB(logger, worker);
         await db.instantiate(bundle.mainModule, bundle.pthreadWorker);
         URL.revokeObjectURL(worker_url);
@@ -49,7 +64,7 @@ export const Engine = {
         }
 
         duckDBInstance = db;
-        showToast("In-browser WebAssembly SQL engine ready!");
+        state.emit("engineLoading", false);
         return db;
       } catch (err) {
         duckDBInitPromise = null;
@@ -164,8 +179,11 @@ export const Engine = {
         }
       }
 
-      await conn.query(`CREATE OR REPLACE VIEW "places" AS SELECT * FROM "place_info";`).catch(() => {});
-      await conn.query(`CREATE OR REPLACE VIEW "ugc" AS SELECT * FROM "maps_ugc_review";`).catch(() => {});
+      // Short aliases accepted by one question; only when it has these tables
+      const created = new Set((tables || []).map(t => t.table_name));
+      for (const [alias, table] of [["places", "place_info"], ["ugc", "maps_ugc_review"]]) {
+        if (created.has(table)) await conn.query(`CREATE OR REPLACE VIEW "${alias}" AS SELECT * FROM "${table}";`).catch(() => {});
+      }
 
       const cleanSql = (sql || "").trim().replace(/;+$/, "");
       const t0 = performance.now();
@@ -290,7 +308,7 @@ export const Engine = {
   },
 
   async executeRunRequest(slug, sql, testCases) {
-    try {
+    if (await hasServer()) try {
       const controller = new AbortController();
       const timer = setTimeout(() => controller.abort(), 1500);
       const res = await fetch("/api/run", {
@@ -311,7 +329,7 @@ export const Engine = {
   },
 
   async deriveExpectedOutput(slug, inputData) {
-    try {
+    if (await hasServer()) try {
       const controller = new AbortController();
       const timer = setTimeout(() => controller.abort(), 1500);
       const res = await fetch("/api/testcase/derive-expected", {

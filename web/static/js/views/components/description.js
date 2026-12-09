@@ -1,14 +1,64 @@
 /**
  * Problem Description Component
- * Renders problem statement, continuous schema & sample tables, hints accordion,
- * editorial solution, and personal notes subpage.
+ * Statement, schema and sample data, hint, related questions, attribution,
+ * the gated reference solution and the personal note.
  */
 
 import { state, isQuestionSolved, isQuestionAttempted } from "../../models/state.js";
-import { el, escapeHTML, showToast } from "../../utils.js";
+import { questionNumber, relatedQuestions, topicsOf } from "../../models/catalog.js";
+import { loadCommunity } from "../../models/community.js";
+import { REPO_URL } from "../../models/contribute.js";
+import { el, escapeHTML, formatDate, showToast } from "../../utils.js";
+import { gridHTML } from "./grid.js";
+import { starIcon } from "./icons.js";
+import { confirmDialog } from "./dialog.js";
 
 /** Slugs whose solution the user asked to see during this visit. */
 const revealed = new Set();
+let renderedSlug = null;
+
+/** Concepts are read from the reference query itself, so they are always accurate. */
+const CONCEPTS = [
+  [/\bwith\b[\s\S]*?\bas\s*\(/i, "Common table expression", "Names an intermediate result so the main query stays readable."],
+  [/\bover\s*\(/i, "Window function", "Ranks or aggregates across related rows without collapsing them."],
+  [/\bleft\s+(outer\s+)?join\b/i, "Left join", "Keeps every row on the left even when nothing matches on the right."],
+  [/\bjoin\b/i, "Join", "Combines rows from two tables on a matching condition."],
+  [/\bgroup\s+by\b/i, "Grouping", "Collapses rows to one per group so they can be aggregated."],
+  [/\bhaving\b/i, "HAVING", "Filters groups after aggregation, where WHERE filters rows before it."],
+  [/\bcase\b[\s\S]*?\bwhen\b/i, "CASE expression", "Picks a value per row, often inside an aggregate."],
+  [/\b(datediff|date_format|date_sub|date_add|timestampdiff|year|month|extract)\s*\(/i, "Date functions", "Compares or buckets dates and timestamps."],
+  [/\bdistinct\b/i, "DISTINCT", "Removes duplicates before counting or returning rows."],
+  [/\bunion\b/i, "UNION", "Stacks the results of two queries."],
+  [/\b(in|exists)\s*\(\s*select\b/i, "Subquery", "Filters using the result of another query."],
+  [/\blimit\b/i, "LIMIT", "Keeps only the first rows after ordering."]
+];
+
+function inline(text) {
+  return escapeHTML(text)
+    .replace(/`([^`]+)`/g, "<code>$1</code>")
+    .replace(/\*\*([^*\n]+)\*\*/g, "<strong>$1</strong>");
+}
+
+function highlightSQL(target, sql) {
+  if (window.CodeMirror?.runMode) {
+    window.CodeMirror.runMode(sql, "text/x-mysql", target);
+  } else {
+    target.textContent = sql;
+  }
+}
+
+function renderAttribution(slug) {
+  const line = el("problem-attribution");
+  if (!line) return;
+  line.textContent = "Open-source question.";
+  loadCommunity().then(data => {
+    const info = data?.questions?.[slug];
+    if (!info || state.currentQuestion?.slug !== slug) return;
+    const updated = info.updated !== info.added ? ` · updated ${formatDate(info.updated)}` : "";
+    line.innerHTML = `Added by <strong>${escapeHTML(info.added_by)}</strong>${updated} ·
+      <a href="${REPO_URL}/commits/main/questions/${encodeURIComponent(slug)}.json" target="_blank" rel="noopener">history</a>`;
+  });
+}
 
 export const DescriptionComponent = {
   applySolutionGate(slug) {
@@ -26,259 +76,146 @@ export const DescriptionComponent = {
 
   formatTextToParagraphs(text) {
     if (!text) return "";
-    const paragraphs = text.split(/\n\s*\n/).filter(Boolean);
-    return paragraphs.map(p => {
-      const formatted = escapeHTML(p.trim())
-        .replace(/`([^`]+)`/g, "<code>$1</code>")
-        .replace(/\*\*([^*\n]+)\*\*/g, "<strong>$1</strong>");
-      return `<p class="problem-p">${formatted}</p>`;
+    return text.split(/\n\s*\n/).filter(Boolean).map(block => {
+      const lines = block.trim().split("\n");
+      if (lines.every(l => /^\s*([-*]|\d+\.)\s+/.test(l))) {
+        return `<ul>${lines.map(l => `<li>${inline(l.replace(/^\s*([-*]|\d+\.)\s+/, ""))}</li>`).join("")}</ul>`;
+      }
+      return `<p>${inline(block.trim())}</p>`;
     }).join("");
   },
 
-  createTableHTML(rows) {
-    if (!rows || rows.length === 0) {
-      return `<div style="padding: 10px; color: var(--text-dark-muted); font-size: 0.8rem; font-style: italic;">(0 rows / empty result set)</div>`;
-    }
-
-    const cols = Object.keys(rows[0]);
-    let html = `<table class="data-table"><thead><tr>`;
-    cols.forEach(c => html += `<th>${escapeHTML(c)}</th>`);
-    html += `</tr></thead><tbody>`;
-
-    rows.forEach(r => {
-      html += `<tr>`;
-      cols.forEach(c => {
-        const val = r[c];
-        const isNum = typeof val === "number";
-        let displayVal;
-        if (val === null || val === undefined) {
-          displayVal = `<span class="null-val">NULL</span>`;
-        } else {
-          displayVal = escapeHTML(String(val));
-        }
-        html += `<td class="${isNum ? "num" : ""}">${displayVal}</td>`;
-      });
-      html += `</tr>`;
-    });
-
-    html += `</tbody></table>`;
-    return html;
-  },
-
-  renderContinuousTables(q) {
+  renderTables(q) {
     const container = el("problem-tables-container");
     if (!container) return;
-    container.innerHTML = "";
-
-    const tables = q.tables || [];
-
-    tables.forEach((tbl) => {
-      const tableBlock = document.createElement("div");
-      tableBlock.className = "table-block";
-
-      const sampleRows = (q.sample_data && q.sample_data[tbl.table_name]) || [];
-
-      tableBlock.innerHTML = `
-        <h3 class="flow-heading flow-header-row">
-          <span class="flow-label">Table:</span>
-          <span class="table-badge">
-            <svg class="table-badge-icon" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-              <path d="M12 3v18"/><rect width="18" height="18" x="3" y="3" rx="2"/><path d="M3 9h18"/><path d="M3 15h18"/>
-            </svg>
-            <code class="table-name-code">${escapeHTML(tbl.table_name)}</code>
-          </span>
-        </h3>
-        <div class="table-container">
-          <table class="data-table">
-            <thead>
-              <tr>
-                <th style="width: 50%;">Column Name</th>
-                <th style="width: 50%;">Type</th>
-              </tr>
-            </thead>
-            <tbody>
-              ${tbl.columns.map(c => `
-                <tr>
-                  <td><strong class="col-name">${escapeHTML(c.column_name)}</strong></td>
-                  <td><span class="data-type-label">${escapeHTML(c.data_type)}</span></td>
-                </tr>
-              `).join("")}
-            </tbody>
-          </table>
-        </div>
-
-        <h4 class="flow-subheading flow-header-row sub">
-          <span class="flow-label">Example Input:</span>
-          <span class="table-badge subtle">
-            <svg class="table-badge-icon" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-              <path d="M12 3v18"/><rect width="18" height="18" x="3" y="3" rx="2"/><path d="M3 9h18"/><path d="M3 15h18"/>
-            </svg>
-            <code class="table-name-code">${escapeHTML(tbl.table_name)}</code>
-          </span>
-        </h4>
-        <div class="table-container">
-          ${DescriptionComponent.createTableHTML(sampleRows)}
-        </div>
-      `;
-
-      container.appendChild(tableBlock);
-    });
+    container.innerHTML = (q.tables || []).map(tbl => {
+      const rows = q.sample_data?.[tbl.table_name] || [];
+      const types = Object.fromEntries(tbl.columns.map(c => [c.column_name, c.data_type]));
+      return `
+        <figure class="q-table">
+          <figcaption><code>${escapeHTML(tbl.table_name)}</code><span>${rows.length} sample row${rows.length === 1 ? "" : "s"}</span></figcaption>
+          ${gridHTML(rows, { columns: tbl.columns.map(c => c.column_name), types })}
+        </figure>`;
+    }).join("");
   },
 
   renderQuestionDetail(q) {
-    const qNum = state.questions.findIndex(item => item.slug === q.slug) + 1;
-    const total = state.questions.length || 100;
+    const number = questionNumber(q.slug);
+    const changed = renderedSlug !== q.slug;
+    renderedSlug = q.slug;
 
     const titleEl = el("problem-title");
-    if (titleEl) {
-      titleEl.textContent = `${qNum ? qNum + ". " : ""}${q.title}`;
+    if (titleEl) titleEl.textContent = `${number ? `${number}. ` : ""}${q.title}`;
+    const counter = el("bottom-q-counter");
+    if (counter) counter.textContent = `${number || 1} / ${state.questions.length || 100}`;
+
+    const status = el("problem-status-badge");
+    if (status) {
+      const solved = isQuestionSolved(q.slug);
+      const attempted = isQuestionAttempted(q.slug);
+      status.hidden = !solved && !attempted;
+      status.className = `tag ${solved ? "ok" : "warn"}`;
+      status.textContent = solved ? "Solved" : "Attempted";
     }
 
-    const bottomCounter = el("bottom-q-counter");
-    if (bottomCounter) {
-      bottomCounter.textContent = `${qNum || 1} / ${total}`;
+    const diff = el("problem-diff-pill");
+    if (diff) {
+      diff.className = `diff ${q.difficulty.toLowerCase()}`;
+      diff.textContent = q.difficulty;
+    }
+    const company = el("problem-company-pill");
+    if (company) {
+      company.hidden = false;
+      company.textContent = q.company || "General";
+    }
+    const extra = el("problem-extra-tags");
+    if (extra) {
+      extra.innerHTML = state.settings.showTopicTags
+        ? topicsOf(q).map(t => `<span class="tag accent">${escapeHTML(t.label)}</span>`).join("")
+        : "";
     }
 
-    const isSolved = isQuestionSolved(q.slug);
-    const isAttempted = isQuestionAttempted(q.slug);
-    const statusBadge = el("problem-status-badge");
-    const statusText = el("problem-status-text");
-    if (statusBadge && statusText) {
-      if (isSolved) {
-        statusBadge.className = "status-indicator-badge solved";
-        statusText.textContent = "Solved";
-      } else if (isAttempted) {
-        statusBadge.className = "status-indicator-badge attempted";
-        statusText.textContent = "Attempted";
-      } else {
-        statusBadge.className = "status-indicator-badge";
-        statusText.textContent = "Not Attempted";
-      }
+    const star = el("btn-star-question");
+    if (star) {
+      const saved = state.starredSlugs.has(q.slug);
+      star.classList.toggle("starred", saved);
+      star.innerHTML = starIcon(saved);
+      star.title = saved ? "Saved. Click to remove" : "Save question";
+      star.setAttribute("aria-pressed", String(saved));
     }
 
-    const diffPill = el("problem-diff-pill");
-    if (diffPill) {
-      diffPill.className = `doc-diff-pill ${q.difficulty.toLowerCase()}`;
-      diffPill.innerHTML = `<span class="diff-dot">●</span> ${escapeHTML(q.difficulty)}`;
+    const desc = el("problem-description");
+    if (desc) desc.innerHTML = DescriptionComponent.formatTextToParagraphs(q.question);
+
+    DescriptionComponent.renderTables(q);
+
+    const output = el("problem-sample-output");
+    if (output) output.innerHTML = gridHTML(q.expected_output);
+    const order = el("problem-order-note");
+    if (order) order.textContent = q.order_sensitive === true ? "row order matters" : "any row order";
+
+    const notesSection = el("notes-section");
+    const notes = el("problem-notes");
+    if (notesSection && notes) {
+      notesSection.style.display = q.notes?.length ? "block" : "none";
+      notes.innerHTML = (q.notes || []).map(n => `<p>${inline(n)}</p>`).join("");
     }
 
-    const editorDiffBadge = el("editor-diff-badge");
-    const editorDiffDiv = el("editor-diff-divider");
-    if (editorDiffBadge) {
-      editorDiffBadge.innerHTML = `<span class="diff-dot">●</span> ${escapeHTML(q.difficulty)}`;
-      editorDiffBadge.className = `editor-meta-badge diff-${q.difficulty.toLowerCase()}`;
-      editorDiffBadge.style.display = "inline-flex";
-      if (editorDiffDiv) editorDiffDiv.style.display = "inline";
+    const hint = el("problem-hint");
+    if (hint) {
+      const topics = topicsOf(q);
+      hint.hidden = topics.length === 0;
+      if (changed) hint.open = false;
+      el("problem-hint-body").innerHTML = `<p>Think about ${topics.map(t => `<strong>${escapeHTML(t.label.toLowerCase())}</strong>`).join(", ")}.</p>`;
     }
 
-    const compPill = el("problem-company-pill");
-    if (compPill) {
-      compPill.textContent = q.company || "General";
-    }
-
-    const isStarred = state.starredSlugs.has(q.slug);
-    const starBtn = el("btn-star-question");
-    const bottomStar = el("btn-bottom-star");
-    const starSvgFilled = `<svg width="15" height="15" viewBox="0 0 24 24" fill="#eab308" stroke="#eab308" stroke-width="1"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>`;
-    const starSvgOutline = `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>`;
-
-    if (starBtn) {
-      starBtn.className = `panel-icon-btn ${isStarred ? "starred" : ""}`;
-      starBtn.innerHTML = `<span>${isStarred ? starSvgFilled : starSvgOutline}</span>`;
-      starBtn.title = isStarred ? "Starred (Click to remove)" : "Star / Bookmark Question";
-    }
-    if (bottomStar) {
-      bottomStar.innerHTML = isStarred ? starSvgFilled : starSvgOutline;
-    }
-
-    const descEl = el("problem-description");
-    if (descEl) {
-      descEl.innerHTML = DescriptionComponent.formatTextToParagraphs(q.question);
-    }
-
-    DescriptionComponent.renderContinuousTables(q);
-
-    const sampleOutputEl = el("problem-sample-output");
-    if (sampleOutputEl) {
-      sampleOutputEl.innerHTML = DescriptionComponent.createTableHTML(q.expected_output);
-    }
-
-    const notesSec = el("notes-section");
-    const probNotes = el("problem-notes");
-    if (notesSec && probNotes) {
-      if (q.notes && q.notes.length > 0) {
-        notesSec.style.display = "block";
-        probNotes.innerHTML = q.notes.map(n => `
-          <div class="note-item">
-            <span class="note-bullet">•</span>
-            <span>${escapeHTML(n)}</span>
-          </div>
-        `).join("");
-      } else {
-        notesSec.style.display = "none";
-      }
+    const related = el("problem-related");
+    if (related) {
+      const list = relatedQuestions(q);
+      related.hidden = list.length === 0;
+      el("problem-related-list").innerHTML = list.map(r => `
+        <button type="button" data-slug="${escapeHTML(r.slug)}">
+          <span>${escapeHTML(r.title)}</span>
+          <span class="diff ${r.difficulty.toLowerCase()}">${escapeHTML(r.difficulty)}</span>
+        </button>`).join("");
+      related.querySelectorAll("[data-slug]").forEach(btn => {
+        btn.addEventListener("click", () => state.emit("navigateToQuestion", btn.dataset.slug));
+      });
     }
 
     DescriptionComponent.applySolutionGate(q.slug);
 
-    const refCode = el("reference-sql-code");
-    if (refCode) {
-      refCode.textContent = q.reference_sql || "-- Solution not available.";
+    const code = el("reference-sql-code");
+    if (code) highlightSQL(code, q.reference_sql || "-- Solution not available.");
+
+    const approach = el("editorial-approach-content");
+    if (approach) {
+      const used = CONCEPTS.filter(([re]) => re.test(q.reference_sql || ""));
+      // "Left join" already covers the more general "Join"
+      const labels = used.map(c => c[1]);
+      const shown = used.filter(c => !(c[1] === "Join" && labels.includes("Left join")));
+      approach.innerHTML = shown.length ? `
+        <h2 class="q-section">What the query uses</h2>
+        <dl class="concept-list">${shown.map(([, name, why]) => `<div><dt>${name}</dt><dd>${why}</dd></div>`).join("")}</dl>
+        <p class="card-note">Several queries can be correct. If yours was rejected and you think it is right, use "Improve this question".</p>` : "";
     }
 
-    const editorialApproach = el("editorial-approach-content");
-    if (editorialApproach) {
-      const tableNames = (q.tables || []).map(t => `<span class="table-badge subtle" style="padding: 1px 7px; font-size: 0.82em;"><code class="table-name-code">${escapeHTML(t.table_name)}</code></span>`).join(", ");
-      let notesSummary = "";
-      if (q.notes && q.notes.length > 0) {
-        notesSummary = `
-          <div style="margin-top: 14px; padding: 12px 16px; background: rgba(59, 130, 246, 0.08); border-left: 3px solid #3b82f6; border-radius: 4px;">
-            <strong>Problem Notes & Assumptions:</strong>
-            <ul style="margin: 6px 0 0 18px; padding: 0;">
-              ${q.notes.map(n => `<li>${escapeHTML(n)}</li>`).join("")}
-            </ul>
-          </div>
-        `;
-      }
-      editorialApproach.innerHTML = `
-        <p>To solve <strong>${escapeHTML(q.title)}</strong>, we analyze the required target entities across ${tableNames || "the schema"}.</p>
-        <p>Focus on applying the necessary joins or aggregations, verify handling of edge cases, and inspect the verified MySQL 8.0 query below:</p>
-        ${notesSummary}
-      `;
+    if (changed) {
+      renderAttribution(q.slug);
+      const pane = el("subpage-desc");
+      if (pane) pane.scrollTop = 0;
     }
   },
 
   setDocTab(tabName) {
     state.activeDocTab = tabName;
-
-    const descTab = el("tab-doc-desc");
-    const editTab = el("tab-doc-editorial");
-    const notesTab = el("tab-doc-notes");
-
-    if (descTab) descTab.classList.toggle("active", tabName === "desc");
-    if (editTab) editTab.classList.toggle("active", tabName === "editorial");
-    if (notesTab) notesTab.classList.toggle("active", tabName === "notes");
-
-    const paneDesc = el("subpage-desc");
-    const paneEditorial = el("subpage-editorial");
-    const paneNotes = el("subpage-notes");
-
-    if (paneDesc) {
-      paneDesc.style.display = tabName === "desc" ? "flex" : "none";
-      if (tabName === "desc") paneDesc.scrollTop = 0;
-    }
-    if (paneEditorial) {
-      paneEditorial.style.display = tabName === "editorial" ? "flex" : "none";
-      if (tabName === "editorial") paneEditorial.scrollTop = 0;
-    }
-    if (paneNotes) {
-      paneNotes.style.display = tabName === "notes" ? "flex" : "none";
-      if (tabName === "notes") {
-        const txt = el("user-note-input");
-        if (txt) txt.focus();
-      }
-    }
-
+    [["desc", "subpage-desc"], ["editorial", "subpage-editorial"], ["notes", "subpage-notes"]].forEach(([tab, paneId]) => {
+      const button = el(`tab-doc-${tab}`);
+      if (button) button.classList.toggle("active", tab === tabName);
+      const pane = el(paneId);
+      if (pane) pane.style.display = tab === tabName ? "" : "none";
+    });
+    if (tabName === "notes") el("user-note-input")?.focus({ preventScroll: true });
     state.emit("syncRailTab");
   },
 
@@ -287,7 +224,6 @@ export const DescriptionComponent = {
     const input = el("user-note-input");
     const delBtn = el("btn-delete-note");
     const saveStatus = el("note-save-status");
-
     if (input) input.value = note;
     if (delBtn) delBtn.style.display = note ? "inline-flex" : "none";
     if (saveStatus) saveStatus.textContent = "";
@@ -297,52 +233,36 @@ export const DescriptionComponent = {
     if (!state.currentQuestion) return;
     const slug = state.currentQuestion.slug;
     const input = el("user-note-input");
-    const delBtn = el("btn-delete-note");
-    const saveStatus = el("note-save-status");
     if (!input) return;
-
     const note = input.value.trim();
 
-    if (note) {
-      state.userNotes[slug] = note;
-      if (delBtn) delBtn.style.display = "inline-flex";
-      if (saveStatus) saveStatus.innerHTML = `<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg> <span>Saved</span>`;
-      showToast("Personal note saved");
-    } else {
-      delete state.userNotes[slug];
-      if (delBtn) delBtn.style.display = "none";
-      if (saveStatus) saveStatus.textContent = "";
-    }
-
+    if (note) state.userNotes[slug] = note;
+    else delete state.userNotes[slug];
     localStorage.setItem("sqlmaster_user_notes", JSON.stringify(state.userNotes));
-    setTimeout(() => { if (saveStatus) saveStatus.textContent = ""; }, 2000);
+
+    const delBtn = el("btn-delete-note");
+    if (delBtn) delBtn.style.display = note ? "inline-flex" : "none";
+    const saveStatus = el("note-save-status");
+    if (saveStatus) {
+      saveStatus.textContent = note ? "Saved" : "";
+      setTimeout(() => { saveStatus.textContent = ""; }, 2000);
+    }
     DescriptionComponent.updateNotesCountBadge();
     state.emit("notesUpdated");
   },
 
-  deletePersonalNote(slug) {
-    slug = slug || (state.currentQuestion ? state.currentQuestion.slug : null);
+  async deletePersonalNote(slug) {
+    slug = slug || state.currentQuestion?.slug;
     if (!slug) return;
+    const ok = await confirmDialog({ title: "Delete this note?", body: "This can't be undone.", confirmLabel: "Delete", tone: "danger" });
+    if (!ok) return;
 
-    if (confirm("Delete this personal note?")) {
-      delete state.userNotes[slug];
-      localStorage.setItem("sqlmaster_user_notes", JSON.stringify(state.userNotes));
-
-      if (state.currentQuestion && state.currentQuestion.slug === slug) {
-        const input = el("user-note-input");
-        const delBtn = el("btn-delete-note");
-        const saveStatus = el("note-save-status");
-        if (input) input.value = "";
-        if (delBtn) delBtn.style.display = "none";
-        if (saveStatus) {
-          saveStatus.textContent = "Deleted";
-          setTimeout(() => { if (saveStatus) saveStatus.textContent = ""; }, 2000);
-        }
-      }
-      DescriptionComponent.updateNotesCountBadge();
-      state.emit("notesUpdated");
-      showToast("Note deleted");
-    }
+    delete state.userNotes[slug];
+    localStorage.setItem("sqlmaster_user_notes", JSON.stringify(state.userNotes));
+    if (state.currentQuestion?.slug === slug) DescriptionComponent.loadPersonalNote(slug);
+    DescriptionComponent.updateNotesCountBadge();
+    state.emit("notesUpdated");
+    showToast("Note deleted");
   },
 
   updateNotesCountBadge() {
@@ -350,7 +270,7 @@ export const DescriptionComponent = {
     const badge = el("notes-badge-count");
     if (badge) {
       badge.textContent = count;
-      badge.style.display = count > 0 ? "inline-flex" : "none";
+      badge.hidden = count === 0;
     }
   }
 };

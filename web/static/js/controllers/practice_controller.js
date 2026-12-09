@@ -1,6 +1,6 @@
 /**
  * Practice Controller
- * Orchestrates SQL execution, test suite validation, submissions, and code starter templates.
+ * Runs and submits queries, records progress and drives the small-screen workspace.
  */
 
 import { state, recordAttempt } from "../models/state.js";
@@ -11,197 +11,199 @@ import { EditorComponent } from "../views/components/editor.js";
 import { TestcaseComponent } from "../views/components/testcase.js";
 import { DescriptionComponent } from "../views/components/description.js";
 import { DrawerComponent } from "../views/components/drawer.js";
-import { HomePage } from "../views/pages/home_page.js";
+import { SplitterComponent } from "../views/components/splitter.js";
 import { ContributeDialog } from "../views/components/contribute_dialog.js";
-import { el, escapeHTML, showToast } from "../utils.js";
+import { el, showToast } from "../utils.js";
+
+const SOLVE_LOG = "sqlmaster_solve_log";
+let running = false;
+
+const modKey = /Mac|iPhone|iPad/.test(navigator.platform) ? "⌘" : "Ctrl+";
+
+const SHORTCUT_LABELS = {
+  "cmd-enter": `${modKey}↵`,
+  "shift-enter": "⇧↵",
+  "cmd-s": `${modKey}S`,
+  "cmd-quote": `${modKey}'`,
+  "cmd-b": `${modKey}B`,
+  "alt-enter": /Mac/.test(navigator.platform) ? "⌥↵" : "Alt+↵"
+};
+
+function chime() {
+  try {
+    const AudioContext = window.AudioContext || window.webkitAudioContext;
+    if (!AudioContext) return;
+    const ctx = new AudioContext();
+    [523.25, 783.99].forEach((freq, i) => {
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      const start = ctx.currentTime + i * 0.09;
+      osc.frequency.setValueAtTime(freq, start);
+      gain.gain.setValueAtTime(0.08, start);
+      gain.gain.exponentialRampToValueAtTime(0.0001, start + 0.3);
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.start(start);
+      osc.stop(start + 0.3);
+    });
+  } catch (_) {}
+}
+
+function markSolved(slug) {
+  const first = !state.solvedSlugs.has(slug);
+  if (!first) return false;
+  Activity.log("solve");
+  state.solvedSlugs.add(slug);
+  state.attemptedSlugs.delete(slug);
+  localStorage.setItem("sqlmaster_solved", JSON.stringify(Array.from(state.solvedSlugs)));
+  localStorage.setItem("sqlmaster_attempted", JSON.stringify(Array.from(state.attemptedSlugs)));
+  try {
+    const log = JSON.parse(localStorage.getItem(SOLVE_LOG) || "{}");
+    log[slug] = new Date().toISOString();
+    localStorage.setItem(SOLVE_LOG, JSON.stringify(log));
+  } catch (_) {}
+  return true;
+}
+
+function refreshProgress(slug) {
+  state.emit("progressUpdated");
+  DrawerComponent.renderQuestionList();
+  if (state.currentQuestion?.slug === slug) DescriptionComponent.renderQuestionDetail(state.currentQuestion);
+}
+
+function setBusy(mode, busy) {
+  running = busy;
+  const run = el("btn-quick-run");
+  const submit = el("btn-submit");
+  const spinner = el("btn-submit-spinner");
+  if (run) run.disabled = busy;
+  if (submit) submit.disabled = busy;
+  if (spinner) spinner.style.display = busy && mode === "submit" ? "inline-block" : "none";
+}
+
+/** Shared path for Run and Submit: execute, show the result, record progress. */
+async function execute(mode) {
+  const q = state.currentQuestion;
+  if (!q || running) return;
+  const sql = EditorComponent.getQueryCode().trim();
+  if (!sql) {
+    showToast("Write a query first", "error");
+    state.editor?.focus();
+    return;
+  }
+
+  localStorage.setItem(`sqlmaster_draft_${q.slug}`, sql);
+  ContributeDialog.hideSolved();
+  setBusy(mode, true);
+  if (state.layout.testcaseCollapsed) SplitterComponent.setTestcaseCollapsed(false);
+  TestcaseComponent.renderLoading("Running your query…");
+  PracticeController.setMobilePane("results");
+
+  let data = null;
+  try {
+    data = await Engine.executeRunRequest(q.slug, sql, q.test_cases);
+  } catch (err) {
+    console.error("Query execution failed:", err);
+    data = { error: err.message };
+  } finally {
+    setBusy(mode, false);
+  }
+
+  // The learner may have moved to another question while the query ran
+  const stillHere = state.currentQuestion?.slug === q.slug;
+  if (stillHere) TestcaseComponent.renderResults(data, mode);
+
+  recordAttempt(q.slug, mode);
+  Activity.log(mode);
+  if (mode === "submit") Storage.recordSubmission();
+
+  const solvedNow = mode === "submit" && data.all_passed === true;
+  const first = solvedNow ? markSolved(q.slug) : false;
+  refreshProgress(q.slug);
+
+  if (solvedNow && stillHere) {
+    chime();
+    if (first) ContributeDialog.showSolved();
+  }
+}
 
 export const PracticeController = {
   setStarterTemplate(q) {
-    const tableNames = (q.tables || []).map(t => t.table_name).join(", ");
-    const firstTbl = (q.tables && q.tables[0]) ? q.tables[0].table_name : "table_name";
-    const template = `-- MySQL 8.0 Solution for: ${q.title}
--- Tables available: ${tableNames}
+    const tables = (q.tables || []).map(t => t.table_name);
+    EditorComponent.setQueryCode(`-- ${q.title}
+-- Tables: ${tables.join(", ")}
 
 SELECT
   *
-FROM ${firstTbl};
-`;
-    EditorComponent.setQueryCode(template);
+FROM ${tables[0] || "table_name"};
+`);
   },
 
+  /** Submit: graded and recorded. */
   handleEditorRun() {
-    PracticeController.runTests();
+    return execute("submit");
   },
 
+  /** Run: graded, but never marks the question solved. */
   handleEditorPreview() {
-    PracticeController.quickRunPreview();
+    return execute("run");
   },
 
-  async runTests() {
-    if (!state.currentQuestion) return;
-    const sql = EditorComponent.getQueryCode().trim();
-    if (!sql) {
-      alert("Please write a SQL query before submitting.");
-      return;
-    }
-
-    localStorage.setItem(`sqlmaster_draft_${state.currentQuestion.slug}`, sql);
-
-    const submitBtn = el("btn-submit");
-    const spinner = el("btn-submit-spinner");
-    const statusBadge = el("console-status-badge");
-    const resultsEl = el("console-results");
-    const placeholder = el("console-placeholder");
-
-    if (submitBtn) submitBtn.disabled = true;
-    if (spinner) spinner.style.display = "inline-block";
-    if (statusBadge) {
-      statusBadge.className = "testcase-status-badge ready";
-      statusBadge.textContent = "Running All Tests...";
-    }
-
-    try {
-      const data = await Engine.executeRunRequest(state.currentQuestion.slug, sql, state.currentQuestion.test_cases);
-      state.testResults = data;
-      TestcaseComponent.renderTestcasePanel(state.activeTestCaseIndex || 0);
-
-      Storage.recordSubmission();
-      recordAttempt(state.currentQuestion.slug, "submit");
-      Activity.log("submit");
-
-      if (data.all_passed) {
-        const firstSolve = !state.solvedSlugs.has(state.currentQuestion.slug);
-        if (firstSolve) Activity.log("solve");
-        state.solvedSlugs.add(state.currentQuestion.slug);
-        state.attemptedSlugs.delete(state.currentQuestion.slug);
-        localStorage.setItem("sqlmaster_solved", JSON.stringify(Array.from(state.solvedSlugs)));
-        localStorage.setItem("sqlmaster_attempted", JSON.stringify(Array.from(state.attemptedSlugs)));
-        state.emit("progressUpdated");
-        DescriptionComponent.renderQuestionDetail(state.currentQuestion);
-        DrawerComponent.renderQuestionList();
-        HomePage.renderHomeProblemsTable();
-        
-        try {
-          const AudioContext = window.AudioContext || window.webkitAudioContext;
-          if (AudioContext) {
-            const ctx = new AudioContext();
-            [523.25, 659.25, 783.99, 1046.50].forEach((freq, idx) => {
-              const osc = ctx.createOscillator();
-              const gain = ctx.createGain();
-              osc.type = "sine";
-              osc.frequency.setValueAtTime(freq, ctx.currentTime + idx * 0.08);
-              gain.gain.setValueAtTime(0.12, ctx.currentTime + idx * 0.08);
-              gain.gain.exponentialRampToValueAtTime(0.0001, ctx.currentTime + idx * 0.08 + 0.35);
-              osc.connect(gain);
-              gain.connect(ctx.destination);
-              osc.start(ctx.currentTime + idx * 0.08);
-              osc.stop(ctx.currentTime + idx * 0.08 + 0.35);
-            });
-          }
-        } catch (_) {}
-
-        if (firstSolve) ContributeDialog.showSolved();
-        else showToast("All test cases passed");
-      } else {
-        state.emit("progressUpdated");
-        DescriptionComponent.renderQuestionDetail(state.currentQuestion);
-        DrawerComponent.renderQuestionList();
-        HomePage.renderHomeProblemsTable();
-        showToast("Test suite finished: Some tests failed (Marked as Attempted)");
-      }
-    } catch (err) {
-      console.error("Test execution failed:", err);
-      Storage.recordSubmission();
-      if (state.currentQuestion) {
-        recordAttempt(state.currentQuestion.slug, "submit");
-        state.emit("progressUpdated");
-        DescriptionComponent.renderQuestionDetail(state.currentQuestion);
-        DrawerComponent.renderQuestionList();
-        HomePage.renderHomeProblemsTable();
-      }
-      if (statusBadge) {
-        statusBadge.className = "testcase-status-badge fail";
-        statusBadge.textContent = "Error";
-      }
-      if (resultsEl) {
-        if (placeholder) placeholder.style.display = "none";
-        resultsEl.style.display = "block";
-        resultsEl.innerHTML = `<div class="runtime-error-box">Execution error: ${escapeHTML(err.message)}</div>`;
-      }
-    } finally {
-      if (submitBtn) submitBtn.disabled = false;
-      if (spinner) spinner.style.display = "none";
-    }
+  runTests() {
+    return execute("submit");
   },
 
-  async quickRunPreview() {
-    if (!state.currentQuestion) return;
-    const sql = EditorComponent.getQueryCode().trim();
-    if (!sql) return;
+  quickRunPreview() {
+    return execute("run");
+  },
 
-    const placeholder = el("console-placeholder");
-    const resultsEl = el("console-results");
-    const statusBadge = el("console-status-badge");
-    const runBtn = el("btn-quick-run");
+  setMobilePane(pane) {
+    const workspace = el("split-workspace");
+    if (!workspace) return;
+    workspace.dataset.pane = pane;
+    document.querySelectorAll(".ws-switch [data-pane]").forEach(btn => {
+      btn.classList.toggle("active", btn.dataset.pane === pane);
+    });
+    if (pane === "code" && state.editor) setTimeout(() => state.editor.refresh(), 30);
+  },
 
-    if (placeholder) placeholder.style.display = "none";
-    if (resultsEl) resultsEl.style.display = "block";
-    if (runBtn) runBtn.disabled = true;
+  updateShortcutHints() {
+    document.querySelectorAll("[data-shortcut]").forEach(node => {
+      const key = node.dataset.shortcut === "run" ? state.settings.shortcutRun : state.settings.shortcutPreview;
+      node.textContent = SHORTCUT_LABELS[key] || "";
+    });
+  },
 
-    if (statusBadge) {
-      statusBadge.className = "testcase-status-badge ready";
-      statusBadge.textContent = "Running Tests...";
-    }
+  initWorkspace() {
+    document.querySelectorAll(".ws-switch [data-pane]").forEach(btn => {
+      btn.addEventListener("click", () => PracticeController.setMobilePane(btn.dataset.pane));
+    });
 
-    try {
-      const data = await Engine.executeRunRequest(state.currentQuestion.slug, sql, state.currentQuestion.test_cases);
-
-      recordAttempt(state.currentQuestion.slug, "run");
-      Activity.log("run");
-
-      if (data.error) {
-        if (statusBadge) {
-          statusBadge.className = "testcase-status-badge fail";
-          statusBadge.textContent = "Error";
-        }
-        if (resultsEl) {
-          resultsEl.innerHTML = `
-            <div class="runtime-error-box">
-              <strong>Execution Error:</strong>
-              <pre class="error-pre">${escapeHTML(data.error)}</pre>
-            </div>
-          `;
-        }
-        state.emit("progressUpdated");
-        DrawerComponent.renderQuestionList();
-        DescriptionComponent.renderQuestionDetail(state.currentQuestion);
-        HomePage.renderHomeProblemsTable();
-        return;
+    el("sql-keys")?.addEventListener("pointerdown", (e) => {
+      const key = e.target.closest("[data-insert]");
+      if (!key) return;
+      e.preventDefault(); // keep the keyboard open
+      if (state.editor) {
+        state.editor.replaceSelection(key.dataset.insert);
+        state.editor.focus();
       }
+    });
 
-      state.testResults = data;
-      TestcaseComponent.renderTestcasePanel(0);
+    state.on("revealResults", () => {
+      if (state.layout.testcaseCollapsed) SplitterComponent.setTestcaseCollapsed(false);
+    });
+    state.on("engineLoading", (loading) => {
+      TestcaseComponent.setLoadingMessage(loading
+        ? "Starting the SQL engine. The first run downloads it, later runs are instant."
+        : "Running your query…");
+    });
 
-      state.emit("progressUpdated");
-      DrawerComponent.renderQuestionList();
-      DescriptionComponent.renderQuestionDetail(state.currentQuestion);
-      HomePage.renderHomeProblemsTable();
+    // A deleted draft must not be written back by the open editor
+    state.on("draftsCleared", (slugs) => {
+      const q = state.currentQuestion;
+      if (q && slugs.includes(q.slug)) PracticeController.setStarterTemplate(q);
+    });
 
-      showToast(data.all_passed ? "All test cases passed! (Submit code to mark as Solved)" : "Test run finished: Some tests failed");
-    } catch (err) {
-      console.error("Run failed:", err);
-      if (state.currentQuestion) {
-        recordAttempt(state.currentQuestion.slug, "run");
-        state.emit("progressUpdated");
-        DrawerComponent.renderQuestionList();
-        DescriptionComponent.renderQuestionDetail(state.currentQuestion);
-        HomePage.renderHomeProblemsTable();
-      }
-      if (resultsEl) {
-        resultsEl.innerHTML = `<div class="runtime-error-box">Run failed: ${escapeHTML(err.message)}</div>`;
-      }
-    } finally {
-      if (runBtn) runBtn.disabled = false;
-    }
+    PracticeController.updateShortcutHints();
   }
 };

@@ -1,0 +1,101 @@
+    <!-- ================= VIEW: PROBLEMS ================= -->
+    <div id="view-problems" class="view-panel">
+      <div class="page">
+        <div class="page-head">
+          <div>
+            <h1>Problems</h1>
+            <p>Filter by topic, difficulty or company, then solve in the browser.</p>
+          </div>
+          <div class="page-actions">
+            <button type="button" id="btn-pick-randomly" class="btn-md btn-secondary" title="Open a random question from these results">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 3h5v5M4 20 21 3M21 16v5h-5M15 15l6 6M4 4l5 5"/></svg>
+              Surprise me
+            </button>
+          </div>
+        </div>
+
+        <div class="problems-layout">
+          <div class="filters-scrim" id="filters-scrim"></div>
+          <aside class="filters" id="problems-filters" aria-label="Filters">
+            <div class="filters-head">
+              <h2>Filters</h2>
+              <button type="button" id="btn-filters-close" class="btn-sm btn-primary">Show results</button>
+            </div>
+            <label class="check-line"><input type="checkbox" id="btn-topics-toggle"> Show topic labels in the list</label>
+            <div class="match-box">
+              <div class="match-row">
+                <span class="eyebrow">Match</span>
+                <div class="seg" role="group" aria-label="How filters combine">
+                  <button type="button" class="home-match-btn active" data-match="all">All</button>
+                  <button type="button" class="home-match-btn" data-match="any">Any</button>
+                </div>
+              </div>
+              <p class="match-help" id="home-match-help" aria-live="polite"></p>
+            </div>
+            <fieldset>
+              <legend class="eyebrow">Status</legend>
+              <label class="facet"><input type="checkbox" value="solved" class="filter-cb-status"><span>Solved</span><em data-count="status-solved"></em></label>
+              <label class="facet"><input type="checkbox" value="attempted" class="filter-cb-status"><span>Attempted</span><em data-count="status-attempted"></em></label>
+              <label class="facet"><input type="checkbox" value="unsolved" class="filter-cb-status"><span>Not started</span><em data-count="status-unsolved"></em></label>
+            </fieldset>
+            <fieldset>
+              <legend class="eyebrow">Difficulty</legend>
+              <label class="facet"><input type="checkbox" value="easy" class="filter-cb-diff"><span class="diff easy">Easy</span><em data-count="diff-easy"></em></label>
+              <label class="facet"><input type="checkbox" value="medium" class="filter-cb-diff"><span class="diff medium">Medium</span><em data-count="diff-medium"></em></label>
+              <label class="facet"><input type="checkbox" value="hard" class="filter-cb-diff"><span class="diff hard">Hard</span><em data-count="diff-hard"></em></label>
+            </fieldset>
+            <fieldset>
+              <legend class="eyebrow">Topic</legend>
+              <div id="problems-topics" class="facet-chips"></div>
+            </fieldset>
+            <fieldset>
+              <legend class="eyebrow">Company</legend>
+              <input type="text" id="menu-search-companies" placeholder="Find a company" aria-label="Find a company">
+              <div id="menu-company-list" class="facet-scroll"></div>
+            </fieldset>
+          </aside>
+
+          <section class="problems-main" aria-label="Results">
+            <div class="problems-toolbar">
+              <div class="search-field">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+                <input type="text" id="home-sheet-search" placeholder="Search title, topic or company" aria-label="Search problems">
+                <kbd class="kbd">/</kbd>
+              </div>
+              <select id="home-sort" aria-label="Sort problems">
+                <option value="default">By number</option>
+                <option value="difficulty-asc">Easiest first</option>
+                <option value="difficulty-desc">Hardest first</option>
+                <option value="title">Title A–Z</option>
+                <option value="company">Company A–Z</option>
+                <option value="unsolved">Unsolved first</option>
+              </select>
+              <button type="button" id="btn-filters-open" class="btn-md btn-secondary">Filters <span class="nav-count" id="filters-count" hidden></span></button>
+            </div>
+
+            <div class="problems-sub">
+              <div class="seg" aria-label="Collection">
+                <button type="button" class="seg-btn active" data-segment="all">All</button>
+                <button type="button" class="seg-btn" data-segment="starred">Saved</button>
+                <button type="button" class="seg-btn" data-segment="notes">With notes</button>
+              </div>
+              <span class="card-note" id="home-sheet-counter" role="status">100 problems</span>
+            </div>
+
+            <div class="active-filters" id="home-filter-tags-row" hidden></div>
+
+            <ol class="problem-list" id="home-problems-tbody">
+              <li class="problem-row"><span></span><span></span><span><span class="skeleton" style="width: 60%"></span></span></li>
+              <li class="problem-row"><span></span><span></span><span><span class="skeleton" style="width: 45%"></span></span></li>
+              <li class="problem-row"><span></span><span></span><span><span class="skeleton" style="width: 70%"></span></span></li>
+            </ol>
+            <div class="empty" id="home-problems-empty" hidden>
+              <h3>No problems match</h3>
+              <p>Loosen a filter or search for something else.</p>
+              <button type="button" id="btn-reset-home-filters" class="btn-md btn-secondary">Reset filters</button>
+            </div>
+          </section>
+        </div>
+      </div>
+    </div>
+

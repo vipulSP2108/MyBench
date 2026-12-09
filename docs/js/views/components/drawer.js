@@ -1,10 +1,11 @@
 /**
  * Problem Drawer Component
- * Handles the slide-out question bank drawer, virtualized/scrollable problem list, and drawer stats.
+ * Handles the slide-out question list and its scope statistics.
  */
 
 import { state, isQuestionSolved, isQuestionAttempted } from "../../models/state.js";
 import { el, escapeHTML } from "../../utils.js";
+import { statusMark, starIcon } from "./icons.js";
 
 export const DrawerComponent = {
   openDrawer() {
@@ -72,54 +73,35 @@ export const DrawerComponent = {
   renderQuestionList() {
     const qListEl = el("question-list");
     if (!qListEl) return;
-    qListEl.innerHTML = "";
 
     if (state.filteredQuestions.length === 0) {
-      qListEl.innerHTML = `<div class="empty-list-notice" style="padding: 20px; text-align: center; color: var(--text-dark-muted); font-size: 0.85rem;">No matching questions found.</div>`;
+      qListEl.innerHTML = `<div class="empty"><h3>No matches</h3><p>Clear the search or adjust the filter rules.</p></div>`;
       return;
     }
 
-    state.filteredQuestions.forEach((q) => {
-      const item = document.createElement("div");
+    const numberOf = new Map(state.questions.map((q, i) => [q.slug, i + 1]));
+    qListEl.innerHTML = state.filteredQuestions.map(q => {
       const isActive = state.currentQuestion && state.currentQuestion.slug === q.slug;
-      const isSolved = isQuestionSolved(q.slug);
-      const isAttempted = isQuestionAttempted(q.slug);
-      const isStarred = state.starredSlugs.has(q.slug);
-      const hasNote = Boolean(state.userNotes[q.slug]);
+      const status = isQuestionSolved(q.slug) ? "solved" : isQuestionAttempted(q.slug) ? "attempted" : "";
+      const diff = q.difficulty.toLowerCase();
+      return `
+        <button type="button" class="drawer-q-item ${isActive ? "active" : ""}" data-slug="${escapeHTML(q.slug)}">
+          ${statusMark(status)}
+          <span class="drawer-q-main">
+            <span class="drawer-q-title" title="${escapeHTML(q.title)}">${numberOf.get(q.slug)}. ${escapeHTML(q.title)}</span>
+            <span class="drawer-q-meta">${escapeHTML(q.company || "General")}${state.userNotes[q.slug] ? " · note" : ""}</span>
+          </span>
+          ${state.starredSlugs.has(q.slug) ? `<span class="star-glyph" title="Saved">${starIcon(true, 13)}</span>` : ""}
+          <span class="diff ${diff}">${escapeHTML(q.difficulty)}</span>
+        </button>`;
+    }).join("");
 
-      item.className = `drawer-q-item ${isActive ? "active" : ""}`;
-
-      const qNum = state.questions.findIndex(item => item.slug === q.slug) + 1;
-
-      const statusIcon = isSolved
-        ? `<span class="solved-icon" title="Solved"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg></span>`
-        : isAttempted
-        ? `<span class="attempted-icon" title="Attempted"><svg width="10" height="10" viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="12" r="7"/></svg></span>`
-        : "";
-
-      item.innerHTML = `
-        <div class="drawer-q-num">${qNum}.</div>
-        <div class="drawer-q-main">
-          <div class="drawer-q-title-row">
-            ${statusIcon}
-            <span class="drawer-q-title" title="${escapeHTML(q.title)}">${escapeHTML(q.title)}</span>
-            ${isStarred ? `<span class="drawer-star-icon" title="Starred"><svg width="13" height="13" viewBox="0 0 24 24" fill="#eab308" stroke="#eab308" stroke-width="1"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg></span>` : ""}
-            ${hasNote ? `<span class="drawer-note-icon" title="Has Personal Note"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg></span>` : ""}
-          </div>
-          <div class="drawer-q-meta">
-            <span>${q.company || "General"}</span>
-            <span>· ${q.test_case_count} tests</span>
-          </div>
-        </div>
-        <span class="doc-diff-pill ${q.difficulty.toLowerCase()}"><span class="diff-dot">●</span> ${q.difficulty}</span>
-      `;
-
+    qListEl.querySelectorAll(".drawer-q-item").forEach(item => {
       item.addEventListener("click", () => {
-        state.emit("navigateToQuestion", q.slug);
+        state.emit("navigateToQuestion", item.dataset.slug);
         DrawerComponent.closeDrawer();
       });
-
-      qListEl.appendChild(item);
     });
+    qListEl.querySelector(".drawer-q-item.active")?.scrollIntoView({ block: "nearest" });
   }
 };

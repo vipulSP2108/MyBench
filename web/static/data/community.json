@@ -1,0 +1,747 @@
+{
+ "updated": "2026-12-09",
+ "contributors": [
+  {
+   "name": "VipulSP2108",
+   "commits": 5,
+   "first": "2026-11-16",
+   "last": "2026-12-09",
+   "added": 100,
+   "improved": 0
+  }
+ ],
+ "recent": [
+  {
+   "hash": "b089d77",
+   "author": "VipulSP2108",
+   "date": "2026-12-09",
+   "summary": "Add Community page, Contribute dialog, design/responsive CSS, and UI refinements"
+  },
+  {
+   "hash": "7a86395",
+   "author": "VipulSP2108",
+   "date": "2026-11-18",
+   "summary": "Refine theme switching, header dropdown UX, and dark mode gauge styling"
+  },
+  {
+   "hash": "008afb5",
+   "author": "VipulSP2108",
+   "date": "2026-11-18",
+   "summary": "Add Progress Insights dashboard, Command Palette, Home v2, and question audit fixes"
+  },
+  {
+   "hash": "a90f2e2",
+   "author": "VipulSP2108",
+   "date": "2026-11-17",
+   "summary": "Modular MVC frontend architecture, testcase schema parsers, and UI polish"
+  },
+  {
+   "hash": "2ca8e86",
+   "author": "VipulSP2108",
+   "date": "2026-11-16",
+   "summary": "Initial release: MyBench - Open-Source MySQL 8.0 Interview Practice Platform"
+  }
+ ],
+ "questions": {
+  "2nd-ride-delay": {
+   "added_by": "VipulSP2108",
+   "added": "2026-11-16",
+   "updated_by": "VipulSP2108",
+   "updated": "2026-11-18",
+   "revisions": 2
+  },
+  "ad-campaign-roas": {
+   "added_by": "VipulSP2108",
+   "added": "2026-11-16",
+   "updated_by": "VipulSP2108",
+   "updated": "2026-11-18",
+   "revisions": 2
+  },
+  "alibaba-compressed-mean": {
+   "added_by": "VipulSP2108",
+   "added": "2026-11-16",
+   "updated_by": "VipulSP2108",
+   "updated": "2026-11-18",
+   "revisions": 2
+  },
+  "alibaba-compressed-median": {
+   "added_by": "VipulSP2108",
+   "added": "2026-11-16",
+   "updated_by": "VipulSP2108",
+   "updated": "2026-11-18",
+   "revisions": 2
+  },
+  "alibaba-compressed-mode": {
+   "added_by": "VipulSP2108",
+   "added": "2026-11-16",
+   "updated_by": "VipulSP2108",
+   "updated": "2026-11-18",
+   "revisions": 2
+  },
+  "amazon-shopping-spree": {
+   "added_by": "VipulSP2108",
+   "added": "2026-11-16",
+   "updated_by": "VipulSP2108",
+   "updated": "2026-11-18",
+   "revisions": 2
+  },
+  "apple-pay-volume": {
+   "added_by": "VipulSP2108",
+   "added": "2026-11-16",
+   "updated_by": "VipulSP2108",
+   "updated": "2026-11-16",
+   "revisions": 1
+  },
+  "average-vacant-days": {
+   "added_by": "VipulSP2108",
+   "added": "2026-11-16",
+   "updated_by": "VipulSP2108",
+   "updated": "2026-11-18",
+   "revisions": 2
+  },
+  "best-selling-products": {
+   "added_by": "VipulSP2108",
+   "added": "2026-11-16",
+   "updated_by": "VipulSP2108",
+   "updated": "2026-11-18",
+   "revisions": 2
+  },
+  "booking-referral-source": {
+   "added_by": "VipulSP2108",
+   "added": "2026-11-16",
+   "updated_by": "VipulSP2108",
+   "updated": "2026-11-18",
+   "revisions": 2
+  },
+  "card-launch-success": {
+   "added_by": "VipulSP2108",
+   "added": "2026-11-16",
+   "updated_by": "VipulSP2108",
+   "updated": "2026-11-18",
+   "revisions": 2
+  },
+  "cards-issued-difference": {
+   "added_by": "VipulSP2108",
+   "added": "2026-11-16",
+   "updated_by": "VipulSP2108",
+   "updated": "2026-11-18",
+   "revisions": 2
+  },
+  "click-through-rate": {
+   "added_by": "VipulSP2108",
+   "added": "2026-11-16",
+   "updated_by": "VipulSP2108",
+   "updated": "2026-11-18",
+   "revisions": 2
+  },
+  "compensation-outliers": {
+   "added_by": "VipulSP2108",
+   "added": "2026-11-16",
+   "updated_by": "VipulSP2108",
+   "updated": "2026-11-18",
+   "revisions": 2
+  },
+  "completed-trades": {
+   "added_by": "VipulSP2108",
+   "added": "2026-11-16",
+   "updated_by": "VipulSP2108",
+   "updated": "2026-11-18",
+   "revisions": 2
+  },
+  "concurrent-user-sessions": {
+   "added_by": "VipulSP2108",
+   "added": "2026-11-16",
+   "updated_by": "VipulSP2108",
+   "updated": "2026-11-18",
+   "revisions": 2
+  },
+  "consecutive-filing-years": {
+   "added_by": "VipulSP2108",
+   "added": "2026-11-16",
+   "updated_by": "VipulSP2108",
+   "updated": "2026-11-16",
+   "revisions": 1
+  },
+  "consulting-bench-time": {
+   "added_by": "VipulSP2108",
+   "added": "2026-11-16",
+   "updated_by": "VipulSP2108",
+   "updated": "2026-11-18",
+   "revisions": 2
+  },
+  "duplicate-job-listings": {
+   "added_by": "VipulSP2108",
+   "added": "2026-11-16",
+   "updated_by": "VipulSP2108",
+   "updated": "2026-11-18",
+   "revisions": 2
+  },
+  "email-table-transformation": {
+   "added_by": "VipulSP2108",
+   "added": "2026-11-16",
+   "updated_by": "VipulSP2108",
+   "updated": "2026-11-16",
+   "revisions": 1
+  },
+  "event-friends-rec": {
+   "added_by": "VipulSP2108",
+   "added": "2026-11-16",
+   "updated_by": "VipulSP2108",
+   "updated": "2026-11-18",
+   "revisions": 2
+  },
+  "fill-missing-product": {
+   "added_by": "VipulSP2108",
+   "added": "2026-11-16",
+   "updated_by": "VipulSP2108",
+   "updated": "2026-11-18",
+   "revisions": 2
+  },
+  "final-account-balance": {
+   "added_by": "VipulSP2108",
+   "added": "2026-11-16",
+   "updated_by": "VipulSP2108",
+   "updated": "2026-11-18",
+   "revisions": 2
+  },
+  "first-month-retention": {
+   "added_by": "VipulSP2108",
+   "added": "2026-11-16",
+   "updated_by": "VipulSP2108",
+   "updated": "2026-11-18",
+   "revisions": 2
+  },
+  "follow-up-airpod-percentage": {
+   "added_by": "VipulSP2108",
+   "added": "2026-11-16",
+   "updated_by": "VipulSP2108",
+   "updated": "2026-11-18",
+   "revisions": 2
+  },
+  "frequent-callers": {
+   "added_by": "VipulSP2108",
+   "added": "2026-11-16",
+   "updated_by": "VipulSP2108",
+   "updated": "2026-11-18",
+   "revisions": 2
+  },
+  "frequently-purchased-pairs": {
+   "added_by": "VipulSP2108",
+   "added": "2026-11-16",
+   "updated_by": "VipulSP2108",
+   "updated": "2026-11-18",
+   "revisions": 2
+  },
+  "histogram-users-purchases": {
+   "added_by": "VipulSP2108",
+   "added": "2026-11-16",
+   "updated_by": "VipulSP2108",
+   "updated": "2026-11-18",
+   "revisions": 2
+  },
+  "international-call-percentage": {
+   "added_by": "VipulSP2108",
+   "added": "2026-11-16",
+   "updated_by": "VipulSP2108",
+   "updated": "2026-11-18",
+   "revisions": 2
+  },
+  "invalid-search-pct": {
+   "added_by": "VipulSP2108",
+   "added": "2026-11-16",
+   "updated_by": "VipulSP2108",
+   "updated": "2026-11-18",
+   "revisions": 2
+  },
+  "laptop-mobile-viewership": {
+   "added_by": "VipulSP2108",
+   "added": "2026-11-16",
+   "updated_by": "VipulSP2108",
+   "updated": "2026-11-18",
+   "revisions": 2
+  },
+  "linkedin-power-creators": {
+   "added_by": "VipulSP2108",
+   "added": "2026-11-16",
+   "updated_by": "VipulSP2108",
+   "updated": "2026-11-16",
+   "revisions": 1
+  },
+  "linkedin-power-creators-part2": {
+   "added_by": "VipulSP2108",
+   "added": "2026-11-16",
+   "updated_by": "VipulSP2108",
+   "updated": "2026-11-18",
+   "revisions": 2
+  },
+  "long-calls-growth": {
+   "added_by": "VipulSP2108",
+   "added": "2026-11-16",
+   "updated_by": "VipulSP2108",
+   "updated": "2026-11-18",
+   "revisions": 2
+  },
+  "marketing-touch-streak": {
+   "added_by": "VipulSP2108",
+   "added": "2026-11-16",
+   "updated_by": "VipulSP2108",
+   "updated": "2026-11-18",
+   "revisions": 2
+  },
+  "matching-rental-amenities": {
+   "added_by": "VipulSP2108",
+   "added": "2026-11-16",
+   "updated_by": "VipulSP2108",
+   "updated": "2026-11-18",
+   "revisions": 2
+  },
+  "matching-skills": {
+   "added_by": "VipulSP2108",
+   "added": "2026-11-16",
+   "updated_by": "VipulSP2108",
+   "updated": "2026-11-16",
+   "revisions": 1
+  },
+  "mean-median-mode": {
+   "added_by": "VipulSP2108",
+   "added": "2026-11-16",
+   "updated_by": "VipulSP2108",
+   "updated": "2026-11-18",
+   "revisions": 2
+  },
+  "median-search-freq": {
+   "added_by": "VipulSP2108",
+   "added": "2026-11-16",
+   "updated_by": "VipulSP2108",
+   "updated": "2026-11-18",
+   "revisions": 2
+  },
+  "money-transfer-relationships": {
+   "added_by": "VipulSP2108",
+   "added": "2026-11-16",
+   "updated_by": "VipulSP2108",
+   "updated": "2026-11-18",
+   "revisions": 2
+  },
+  "most-expensive-purchase": {
+   "added_by": "VipulSP2108",
+   "added": "2026-11-16",
+   "updated_by": "VipulSP2108",
+   "updated": "2026-11-18",
+   "revisions": 2
+  },
+  "non-profitable-drugs": {
+   "added_by": "VipulSP2108",
+   "added": "2026-11-16",
+   "updated_by": "VipulSP2108",
+   "updated": "2026-11-18",
+   "revisions": 2
+  },
+  "odd-even-measurements": {
+   "added_by": "VipulSP2108",
+   "added": "2026-11-16",
+   "updated_by": "VipulSP2108",
+   "updated": "2026-11-18",
+   "revisions": 2
+  },
+  "off-topic-maps-ugc": {
+   "added_by": "VipulSP2108",
+   "added": "2026-11-16",
+   "updated_by": "VipulSP2108",
+   "updated": "2026-11-18",
+   "revisions": 2
+  },
+  "oracle-sales-quota": {
+   "added_by": "VipulSP2108",
+   "added": "2026-11-16",
+   "updated_by": "VipulSP2108",
+   "updated": "2026-11-18",
+   "revisions": 2
+  },
+  "page-recommendation": {
+   "added_by": "VipulSP2108",
+   "added": "2026-11-16",
+   "updated_by": "VipulSP2108",
+   "updated": "2026-11-16",
+   "revisions": 1
+  },
+  "patient-call-history": {
+   "added_by": "VipulSP2108",
+   "added": "2026-11-16",
+   "updated_by": "VipulSP2108",
+   "updated": "2026-11-18",
+   "revisions": 2
+  },
+  "photoshop-revenue-analysis": {
+   "added_by": "VipulSP2108",
+   "added": "2026-11-16",
+   "updated_by": "VipulSP2108",
+   "updated": "2026-11-18",
+   "revisions": 2
+  },
+  "pizzas-topping-cost": {
+   "added_by": "VipulSP2108",
+   "added": "2026-11-16",
+   "updated_by": "VipulSP2108",
+   "updated": "2026-11-18",
+   "revisions": 2
+  },
+  "prime-warehouse-storage": {
+   "added_by": "VipulSP2108",
+   "added": "2026-11-16",
+   "updated_by": "VipulSP2108",
+   "updated": "2026-11-18",
+   "revisions": 2
+  },
+  "quickbooks-vs-turbotax": {
+   "added_by": "VipulSP2108",
+   "added": "2026-11-16",
+   "updated_by": "VipulSP2108",
+   "updated": "2026-11-18",
+   "revisions": 2
+  },
+  "reactivated-users": {
+   "added_by": "VipulSP2108",
+   "added": "2026-11-16",
+   "updated_by": "VipulSP2108",
+   "updated": "2026-11-18",
+   "revisions": 2
+  },
+  "repeated-payments": {
+   "added_by": "VipulSP2108",
+   "added": "2026-11-16",
+   "updated_by": "VipulSP2108",
+   "updated": "2026-11-18",
+   "revisions": 2
+  },
+  "revenue-by-product-line": {
+   "added_by": "VipulSP2108",
+   "added": "2026-11-16",
+   "updated_by": "VipulSP2108",
+   "updated": "2026-11-16",
+   "revisions": 1
+  },
+  "rolling-average-tweets": {
+   "added_by": "VipulSP2108",
+   "added": "2026-11-16",
+   "updated_by": "VipulSP2108",
+   "updated": "2026-11-18",
+   "revisions": 2
+  },
+  "sales-team-compensation": {
+   "added_by": "VipulSP2108",
+   "added": "2026-11-16",
+   "updated_by": "VipulSP2108",
+   "updated": "2026-11-18",
+   "revisions": 2
+  },
+  "same-week-purchases": {
+   "added_by": "VipulSP2108",
+   "added": "2026-11-16",
+   "updated_by": "VipulSP2108",
+   "updated": "2026-11-18",
+   "revisions": 2
+  },
+  "second-day-confirmation": {
+   "added_by": "VipulSP2108",
+   "added": "2026-11-16",
+   "updated_by": "VipulSP2108",
+   "updated": "2026-11-18",
+   "revisions": 2
+  },
+  "senior-managers-reportees": {
+   "added_by": "VipulSP2108",
+   "added": "2026-11-16",
+   "updated_by": "VipulSP2108",
+   "updated": "2026-11-18",
+   "revisions": 2
+  },
+  "signup-confirmation-rate": {
+   "added_by": "VipulSP2108",
+   "added": "2026-11-16",
+   "updated_by": "VipulSP2108",
+   "updated": "2026-11-18",
+   "revisions": 2
+  },
+  "snowflake-webinar-popularity": {
+   "added_by": "VipulSP2108",
+   "added": "2026-11-16",
+   "updated_by": "VipulSP2108",
+   "updated": "2026-11-18",
+   "revisions": 2
+  },
+  "spotify-streaming-history": {
+   "added_by": "VipulSP2108",
+   "added": "2026-11-16",
+   "updated_by": "VipulSP2108",
+   "updated": "2026-11-18",
+   "revisions": 2
+  },
+  "sql-average-deal-size-2": {
+   "added_by": "VipulSP2108",
+   "added": "2026-11-16",
+   "updated_by": "VipulSP2108",
+   "updated": "2026-11-18",
+   "revisions": 2
+  },
+  "sql-average-post-hiatus-1": {
+   "added_by": "VipulSP2108",
+   "added": "2026-11-16",
+   "updated_by": "VipulSP2108",
+   "updated": "2026-11-18",
+   "revisions": 2
+  },
+  "sql-avg-review-ratings": {
+   "added_by": "VipulSP2108",
+   "added": "2026-11-16",
+   "updated_by": "VipulSP2108",
+   "updated": "2026-11-18",
+   "revisions": 2
+  },
+  "sql-bad-experience": {
+   "added_by": "VipulSP2108",
+   "added": "2026-11-16",
+   "updated_by": "VipulSP2108",
+   "updated": "2026-11-18",
+   "revisions": 2
+  },
+  "sql-bloomberg-stock-min-max-1": {
+   "added_by": "VipulSP2108",
+   "added": "2026-11-16",
+   "updated_by": "VipulSP2108",
+   "updated": "2026-11-18",
+   "revisions": 2
+  },
+  "sql-bloomberg-stock-monthly-change": {
+   "added_by": "VipulSP2108",
+   "added": "2026-11-16",
+   "updated_by": "VipulSP2108",
+   "updated": "2026-11-18",
+   "revisions": 2
+  },
+  "sql-bloomberg-underperforming-stocks": {
+   "added_by": "VipulSP2108",
+   "added": "2026-11-16",
+   "updated_by": "VipulSP2108",
+   "updated": "2026-11-18",
+   "revisions": 2
+  },
+  "sql-first-transaction": {
+   "added_by": "VipulSP2108",
+   "added": "2026-11-16",
+   "updated_by": "VipulSP2108",
+   "updated": "2026-11-18",
+   "revisions": 2
+  },
+  "sql-highest-grossing": {
+   "added_by": "VipulSP2108",
+   "added": "2026-11-16",
+   "updated_by": "VipulSP2108",
+   "updated": "2026-11-18",
+   "revisions": 2
+  },
+  "sql-highest-products": {
+   "added_by": "VipulSP2108",
+   "added": "2026-11-16",
+   "updated_by": "VipulSP2108",
+   "updated": "2026-11-18",
+   "revisions": 2
+  },
+  "sql-histogram-tweets": {
+   "added_by": "VipulSP2108",
+   "added": "2026-11-16",
+   "updated_by": "VipulSP2108",
+   "updated": "2026-11-18",
+   "revisions": 2
+  },
+  "sql-ibm-db2-product-analytics": {
+   "added_by": "VipulSP2108",
+   "added": "2026-11-16",
+   "updated_by": "VipulSP2108",
+   "updated": "2026-11-18",
+   "revisions": 2
+  },
+  "sql-monthly-merchant-balance": {
+   "added_by": "VipulSP2108",
+   "added": "2026-11-16",
+   "updated_by": "VipulSP2108",
+   "updated": "2026-11-18",
+   "revisions": 2
+  },
+  "sql-page-with-no-likes": {
+   "added_by": "VipulSP2108",
+   "added": "2026-11-16",
+   "updated_by": "VipulSP2108",
+   "updated": "2026-11-18",
+   "revisions": 2
+  },
+  "sql-purchasing-activity": {
+   "added_by": "VipulSP2108",
+   "added": "2026-11-16",
+   "updated_by": "VipulSP2108",
+   "updated": "2026-11-18",
+   "revisions": 2
+  },
+  "sql-second-highest-salary": {
+   "added_by": "VipulSP2108",
+   "added": "2026-11-16",
+   "updated_by": "VipulSP2108",
+   "updated": "2026-11-18",
+   "revisions": 2
+  },
+  "sql-spare-server-capacity": {
+   "added_by": "VipulSP2108",
+   "added": "2026-11-16",
+   "updated_by": "VipulSP2108",
+   "updated": "2026-11-18",
+   "revisions": 2
+  },
+  "sql-swapped-food-delivery": {
+   "added_by": "VipulSP2108",
+   "added": "2026-11-16",
+   "updated_by": "VipulSP2108",
+   "updated": "2026-11-18",
+   "revisions": 2
+  },
+  "sql-third-transaction": {
+   "added_by": "VipulSP2108",
+   "added": "2026-11-16",
+   "updated_by": "VipulSP2108",
+   "updated": "2026-11-18",
+   "revisions": 2
+  },
+  "sql-top-businesses": {
+   "added_by": "VipulSP2108",
+   "added": "2026-11-16",
+   "updated_by": "VipulSP2108",
+   "updated": "2026-11-18",
+   "revisions": 2
+  },
+  "sql-top-three-salaries": {
+   "added_by": "VipulSP2108",
+   "added": "2026-11-16",
+   "updated_by": "VipulSP2108",
+   "updated": "2026-11-18",
+   "revisions": 2
+  },
+  "sql-well-paid-employees": {
+   "added_by": "VipulSP2108",
+   "added": "2026-11-16",
+   "updated_by": "VipulSP2108",
+   "updated": "2026-11-18",
+   "revisions": 2
+  },
+  "subject-matter-experts": {
+   "added_by": "VipulSP2108",
+   "added": "2026-11-16",
+   "updated_by": "VipulSP2108",
+   "updated": "2026-11-18",
+   "revisions": 2
+  },
+  "supercloud-customer": {
+   "added_by": "VipulSP2108",
+   "added": "2026-11-16",
+   "updated_by": "VipulSP2108",
+   "updated": "2026-11-16",
+   "revisions": 1
+  },
+  "teams-power-users": {
+   "added_by": "VipulSP2108",
+   "added": "2026-11-16",
+   "updated_by": "VipulSP2108",
+   "updated": "2026-11-18",
+   "revisions": 2
+  },
+  "tesla-unfinished-parts": {
+   "added_by": "VipulSP2108",
+   "added": "2026-11-16",
+   "updated_by": "VipulSP2108",
+   "updated": "2026-11-18",
+   "revisions": 2
+  },
+  "time-spent-snaps": {
+   "added_by": "VipulSP2108",
+   "added": "2026-11-16",
+   "updated_by": "VipulSP2108",
+   "updated": "2026-11-18",
+   "revisions": 2
+  },
+  "top-drugs-sold": {
+   "added_by": "VipulSP2108",
+   "added": "2026-11-16",
+   "updated_by": "VipulSP2108",
+   "updated": "2026-11-18",
+   "revisions": 2
+  },
+  "top-profitable-drugs": {
+   "added_by": "VipulSP2108",
+   "added": "2026-11-16",
+   "updated_by": "VipulSP2108",
+   "updated": "2026-11-18",
+   "revisions": 2
+  },
+  "total-drugs-sales": {
+   "added_by": "VipulSP2108",
+   "added": "2026-11-16",
+   "updated_by": "VipulSP2108",
+   "updated": "2026-11-18",
+   "revisions": 2
+  },
+  "total-utilization-time": {
+   "added_by": "VipulSP2108",
+   "added": "2026-11-16",
+   "updated_by": "VipulSP2108",
+   "updated": "2026-11-18",
+   "revisions": 2
+  },
+  "trade-in-payouts": {
+   "added_by": "VipulSP2108",
+   "added": "2026-11-16",
+   "updated_by": "VipulSP2108",
+   "updated": "2026-11-16",
+   "revisions": 1
+  },
+  "uncategorized-calls-percentage": {
+   "added_by": "VipulSP2108",
+   "added": "2026-11-16",
+   "updated_by": "VipulSP2108",
+   "updated": "2026-11-18",
+   "revisions": 2
+  },
+  "uniquely-staffed-consultants": {
+   "added_by": "VipulSP2108",
+   "added": "2026-11-16",
+   "updated_by": "VipulSP2108",
+   "updated": "2026-11-18",
+   "revisions": 2
+  },
+  "updated-status": {
+   "added_by": "VipulSP2108",
+   "added": "2026-11-16",
+   "updated_by": "VipulSP2108",
+   "updated": "2026-11-18",
+   "revisions": 2
+  },
+  "user-retention": {
+   "added_by": "VipulSP2108",
+   "added": "2026-11-16",
+   "updated_by": "VipulSP2108",
+   "updated": "2026-11-18",
+   "revisions": 2
+  },
+  "user-session-activity": {
+   "added_by": "VipulSP2108",
+   "added": "2026-11-16",
+   "updated_by": "VipulSP2108",
+   "updated": "2026-11-18",
+   "revisions": 2
+  },
+  "yoy-growth-rate": {
+   "added_by": "VipulSP2108",
+   "added": "2026-11-16",
+   "updated_by": "VipulSP2108",
+   "updated": "2026-11-18",
+   "revisions": 2
+  }
+ }
+}

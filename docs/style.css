@@ -1,21 +1,6 @@
-/* =====================================================================
-   SQLMaster — Master Stylesheet
-   Modularized Architecture: imports component and page stylesheets
-   ===================================================================== */
-
-@import url("./css/variables.css");
-@import url("./css/navbar.css");
-@import url("./css/drawer.css");
+/* MyBench stylesheet entry point. Order matters: tokens, base, shell, then screens. */
+@import url("./css/tokens.css");
+@import url("./css/base.css");
+@import url("./css/shell.css");
+@import url("./css/pages.css");
 @import url("./css/workspace.css");
-@import url("./css/description.css");
-@import url("./css/editor.css");
-@import url("./css/testcase.css");
-@import url("./css/home.css");
-@import url("./css/notes.css");
-@import url("./css/settings.css");
-@import url("./css/themes.css");
-@import url("./css/components.css");
-@import url("./css/home-v2.css");
-@import url("./css/community.css");
-@import url("./css/design.css");
-@import url("./css/responsive.css");

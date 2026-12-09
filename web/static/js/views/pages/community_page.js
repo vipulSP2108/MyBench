@@ -1,15 +1,21 @@
 /**
- * Community Page
- * Ways to contribute, topic coverage gaps, and the question builder that runs a
- * proposed reference solution in the browser engine before sharing it.
+ * Contribute Page
+ * Ways to help, who has helped, where the question bank is thin, and the question
+ * builder that runs a proposed reference solution in the browser engine before
+ * it is shared.
  */
 
 import { state } from "../../models/state.js";
 import { Engine } from "../../models/engine.js";
-import { buildQuestion, parseTables, issueURL, slugify, TEMPLATES } from "../../models/contribute.js";
-import { HomePage } from "./home_page.js";
-import { DescriptionComponent } from "../components/description.js";
-import { el, escapeHTML, showToast } from "../../utils.js";
+import {
+  buildQuestion, parseTables, issueURL, slugify, contributionHistory,
+  recordContribution, clearContributionHistory, REPO_URL, TEMPLATES
+} from "../../models/contribute.js";
+import { loadCommunity, initials, hueOf } from "../../models/community.js";
+import { topicStats, continueTarget } from "../../models/catalog.js";
+import { gridHTML } from "../components/grid.js";
+import { confirmDialog } from "../components/dialog.js";
+import { el, escapeHTML, formatDate, showToast } from "../../utils.js";
 
 const DRAFT_KEY = "sqlmaster_question_proposal";
 const FIELDS = ["title", "difficulty", "company", "tags", "statement", "tables", "sql"];
@@ -26,6 +32,8 @@ const EXAMPLE = {
 
 /** The question JSON from the last successful run; cleared whenever the form changes. */
 let built = null;
+/** Bumped on every edit, so a slow run can't unlock sharing for an older form. */
+let revision = 0;
 
 function readForm() {
   const form = Object.fromEntries(FIELDS.map(f => [f, el(`pq-${f}`)?.value || ""]));
@@ -51,9 +59,17 @@ function setStatus(kind, html) {
   box.hidden = false;
 }
 
+function setShareable(on) {
+  const share = el("pq-share");
+  const hint = el("pq-hint");
+  if (share) share.hidden = !on;
+  if (hint) hint.hidden = on;
+}
+
 function invalidate() {
   built = null;
-  el("pq-share")?.setAttribute("hidden", "");
+  revision++;
+  setShareable(false);
   const box = el("pq-result");
   if (box) box.hidden = true;
 }
@@ -67,21 +83,24 @@ function validate(form) {
 
 async function runProposal() {
   invalidate();
+  const started = revision;
   const btn = el("pq-run");
   try {
     const form = readForm();
     validate(form);
     const parsed = parseTables(form.tables);
     btn.disabled = true;
-    setStatus("info", "Running your solution in the browser engine...");
+    setStatus("info", `<span class="spinner" aria-hidden="true"></span> <span id="pq-running">Running your solution...</span>`);
     const res = await Engine.runClientQuery(parsed.tables, parsed.data, form.sql);
+    if (started !== revision) return;
     if (!res.success) throw new Error(res.error);
     built = buildQuestion(form, parsed, res.rows);
-    setStatus("ok", `<strong>Query ran: ${res.rows.length} row${res.rows.length === 1 ? "" : "s"}.</strong> Check that this is the answer you expect.
-      <div class="pq-output">${DescriptionComponent.createTableHTML(res.rows.slice(0, 20))}</div>`);
-    el("pq-share")?.removeAttribute("hidden");
+    const count = `${res.rows.length} row${res.rows.length === 1 ? "" : "s"}`;
+    setStatus("ok", `<p><strong>Your query ran and returned ${count}.</strong> Check that this is the answer you expect.</p>
+      ${gridHTML(res.rows, { limit: 20 })}`);
+    setShareable(true);
   } catch (err) {
-    setStatus("err", `<pre>${escapeHTML(err.message)}</pre>`);
+    setStatus("err", `<p><strong>Not ready to share yet</strong></p><pre>${escapeHTML(err.message)}</pre>`);
   } finally {
     if (btn) btn.disabled = false;
   }
@@ -93,7 +112,7 @@ async function copyJSON() {
     await navigator.clipboard.writeText(JSON.stringify(built, null, 2));
     return true;
   } catch (e) {
-    showToast("Could not copy. Use Download instead.");
+    showToast("Could not copy. Use Download instead.", "error");
     return false;
   }
 }
@@ -110,8 +129,9 @@ function downloadJSON() {
 function openProposal() {
   if (!built) return;
   const json = JSON.stringify(built, null, 2);
+  const title = `[PROPOSAL] ${built.title}`;
   const { url, fits } = issueURL({
-    title: `[PROPOSAL] ${built.title}`,
+    title,
     template: TEMPLATES.proposal,
     body: `**Difficulty:** ${built.difficulty}  \n**Company:** ${built.company}\n\n### Question file\n\`questions/${built.slug}.json\`\n\n\`\`\`json\n${json}\n\`\`\`\n`
   });
@@ -119,28 +139,98 @@ function openProposal() {
     copyJSON();
     showToast("Question is too long for a link. JSON copied: paste it into the issue.");
   }
+  recordContribution({ title, url });
+  renderHistory();
   window.open(url, "_blank", "noopener");
 }
 
 function renderCoverage() {
   const box = el("community-coverage");
   if (!box) return;
-  const topics = HomePage.topicStats().sort((a, b) => a.total - b.total);
+  const topics = topicStats().sort((a, b) => a.total - b.total);
   const max = Math.max(...topics.map(t => t.total), 1);
   box.innerHTML = topics.map(t => `
-    <button class="cov-row" data-topic="${t.id}" title="Propose a ${escapeHTML(t.label)} question">
-      <span class="cov-name">${escapeHTML(t.label)}</span>
-      <span class="cov-bar"><i style="width:${Math.max(3, Math.round((t.total / max) * 100))}%"></i></span>
-      <span class="cov-num">${t.total}</span>
+    <button type="button" class="bar-row" data-topic="${t.id}" title="Tag your proposal with ${escapeHTML(t.label)}">
+      <span>${escapeHTML(t.label)}</span>
+      <span class="meter"><i style="width:${Math.max(3, Math.round((t.total / max) * 100))}%"></i></span>
+      <span class="num">${t.total}</span>
     </button>`).join("");
-  box.querySelectorAll(".cov-row").forEach(row => row.addEventListener("click", () => {
-    const tags = el("pq-tags");
+
+  box.querySelectorAll("[data-topic]").forEach(row => row.addEventListener("click", () => {
+    const input = el("pq-tags");
     const topic = topics.find(t => t.id === row.dataset.topic);
-    if (tags && topic) tags.value = topic.tags[0];
+    if (!input || !topic) return;
+    const tags = input.value.split(",").map(t => t.trim()).filter(Boolean);
+    if (!tags.includes(topic.tags[0])) tags.push(topic.tags[0]);
+    input.value = tags.join(", ");
     saveDraft();
     invalidate();
     CommunityPage.focusBuilder();
   }));
+}
+
+function renderHistory() {
+  const card = el("community-history");
+  const list = el("com-history-list");
+  if (!card || !list) return;
+  const items = contributionHistory();
+  card.hidden = !items.length;
+  list.innerHTML = items.map(item => `
+    <li>
+      <a href="${escapeHTML(item.url)}" target="_blank" rel="noopener">${escapeHTML(item.title)}</a>
+      <time>${formatDate(item.at)}</time>
+    </li>`).join("");
+}
+
+function plural(count, word) {
+  return `${count} ${word}${count === 1 ? "" : "s"}`;
+}
+
+function personHTML(person) {
+  const work = [
+    person.added && `${plural(person.added, "question")} added`,
+    person.improved && `${plural(person.improved, "question")} improved`,
+    plural(person.commits, "commit")
+  ].filter(Boolean).join(" · ");
+  return `
+    <li>
+      <span class="avatar" style="--h:${hueOf(person.name)}" aria-hidden="true">${escapeHTML(initials(person.name))}</span>
+      <span class="com-person"><strong>${escapeHTML(person.name)}</strong><small>${work}</small></span>
+      <small class="com-when" title="Last contribution">${formatDate(person.last)}</small>
+    </li>`;
+}
+
+async function renderActivity() {
+  const people = el("community-people");
+  const recent = el("community-recent");
+  if (!people || !recent) return;
+  const data = await loadCommunity();
+
+  if (!data?.contributors?.length) {
+    const note = (path, label) => `<p class="card-note">This is generated when the site is published.
+      <a href="${REPO_URL}/${path}" target="_blank" rel="noopener">${label}</a>.</p>`;
+    people.innerHTML = note("graphs/contributors", "See contributors on GitHub");
+    recent.innerHTML = note("commits/main", "See recent commits on GitHub");
+    return;
+  }
+
+  people.innerHTML = `
+    <ul class="com-people">
+      ${data.contributors.slice(0, 12).map(personHTML).join("")}
+      <li class="com-invite">
+        <span class="avatar" aria-hidden="true">+</span>
+        <span class="com-person"><strong>You</strong><small>Your name appears here after your first merged pull request.</small></span>
+      </li>
+    </ul>`;
+
+  recent.innerHTML = `
+    <ul class="activity-list">
+      ${data.recent.slice(0, 6).map(c => `
+        <li>
+          <a href="${REPO_URL}/commit/${encodeURIComponent(c.hash)}" target="_blank" rel="noopener">${escapeHTML(c.summary)}</a>
+          <small>${escapeHTML(c.author)} · ${formatDate(c.date)}</small>
+        </li>`).join("")}
+    </ul>`;
 }
 
 export const CommunityPage = {
@@ -153,6 +243,8 @@ export const CommunityPage = {
     const total = el("community-total");
     if (total && state.questions.length) total.textContent = state.questions.length;
     renderCoverage();
+    renderHistory();
+    renderActivity();
   },
 
   init() {
@@ -163,32 +255,63 @@ export const CommunityPage = {
 
     el("pq-form")?.addEventListener("input", () => { saveDraft(); invalidate(); });
     el("pq-form")?.addEventListener("submit", (e) => { e.preventDefault(); runProposal(); });
-    el("pq-example")?.addEventListener("click", () => {
+    el("pq-form")?.addEventListener("keydown", (e) => {
+      if (e.key === "Enter" && (e.metaKey || e.ctrlKey)) {
+        e.preventDefault();
+        if (!el("pq-run").disabled) runProposal();
+      }
+    });
+
+    el("pq-example")?.addEventListener("click", async () => {
       const hasWork = ["title", "statement", "tables", "sql"].some(f => el(`pq-${f}`)?.value.trim());
-      if (hasWork && !confirm("Replace your current draft with the example?")) return;
+      if (hasWork && !await confirmDialog({
+        title: "Replace your draft?",
+        body: "The example overwrites what you have written in the builder.",
+        confirmLabel: "Use the example"
+      })) return;
       writeForm(EXAMPLE);
       saveDraft();
       invalidate();
     });
-    el("pq-clear")?.addEventListener("click", () => {
-      if (!confirm("Clear this draft?")) return;
+    el("pq-clear")?.addEventListener("click", async () => {
+      if (!await confirmDialog({
+        title: "Clear this draft?",
+        body: "Everything in the question builder is removed.",
+        confirmLabel: "Clear draft",
+        tone: "danger"
+      })) return;
       el("pq-form").reset();
       localStorage.removeItem(DRAFT_KEY);
       invalidate();
     });
+
     el("pq-copy")?.addEventListener("click", async () => { if (await copyJSON()) showToast("Question JSON copied"); });
     el("pq-download")?.addEventListener("click", downloadJSON);
     el("pq-issue")?.addEventListener("click", openProposal);
 
+    el("com-history-clear")?.addEventListener("click", async () => {
+      if (!await confirmDialog({
+        title: "Clear this list?",
+        body: "Anything you posted on GitHub stays there.",
+        confirmLabel: "Clear list"
+      })) return;
+      clearContributionHistory();
+      renderHistory();
+    });
+
     el("btn-path-propose")?.addEventListener("click", () => CommunityPage.focusBuilder());
     el("btn-path-practice")?.addEventListener("click", () => {
-      const target = HomePage.getContinueTarget();
+      const target = continueTarget();
       if (target) state.emit("navigateToQuestion", target.slug);
     });
     el("home-band-propose")?.addEventListener("click", () => {
       state.emit("switchView", "community");
       requestAnimationFrame(() => CommunityPage.focusBuilder());
     });
-    el("home-band-community")?.addEventListener("click", () => state.emit("switchView", "community"));
+
+    state.on("engineLoading", (loading) => {
+      const text = el("pq-running");
+      if (text) text.textContent = loading ? "Loading the SQL engine (first run only)..." : "Running your solution...";
+    });
   }
 };

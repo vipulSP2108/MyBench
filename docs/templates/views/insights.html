@@ -1,26 +1,58 @@
-    <!-- ================= VIEW: INSIGHTS ================= -->
+    <!-- ================= VIEW: PROGRESS ================= -->
     <div id="view-insights" class="view-panel">
-      <div class="ins-wrap">
+      <div class="page">
         <div class="page-head">
           <div>
-            <h1 class="ins-title">Your progress</h1>
-            <p class="ins-sub" id="ins-sub"></p>
+            <h1>Progress</h1>
+            <p id="ins-sub"></p>
           </div>
-          <button type="button" id="ins-continue" class="btn-md btn-primary">Continue practicing</button>
-        </div>
-        <div class="ins-stats" id="ins-stats"></div>
-        <div class="ins-grid">
-          <div class="ins-card"><h3>Topic mastery <small style="font-weight:400;color:var(--text-dark-muted)">(click to practice)</small></h3><div id="ins-topics"></div></div>
-          <div class="ins-card"><h3>By difficulty</h3><div id="ins-diff"></div><h3 style="margin-top:20px">Top companies</h3><div id="ins-companies"></div></div>
-        </div>
-        <div class="ins-card wide">
-          <div class="ins-card-head">
-            <h3>Activity in the last year</h3>
-            <span class="ins-legend">Less <i></i><i class="l1"></i><i class="l2"></i><i class="l3"></i> More</span>
+          <div class="page-actions">
+            <button type="button" id="ins-continue" class="btn-md btn-primary">Continue practicing</button>
           </div>
-          <div class="ins-heat-scroll" id="ins-heat-scroll"><div class="ins-heat" id="ins-heat"></div></div>
         </div>
-        <div class="ins-card wide"><h3>Suggested next</h3><div class="ins-next" id="ins-next"></div></div>
+
+        <div class="stack">
+          <div class="stat-row" id="ins-stats"></div>
+
+          <section class="card">
+            <div class="card-head">
+              <h2>Activity</h2>
+              <span class="heat-legend" aria-hidden="true">Less <i></i><i class="l1"></i><i class="l2"></i><i class="l3"></i> More</span>
+            </div>
+            <div class="heat-scroll" id="ins-heat-scroll">
+              <div class="heat-months" id="ins-months" aria-hidden="true"></div>
+              <div class="heat" id="ins-heat" role="img"></div>
+            </div>
+            <p class="card-note" id="ins-heat-note"></p>
+          </section>
+
+          <div class="two-col">
+            <section class="card">
+              <div class="card-head"><h2>Topics</h2><span class="card-note">Weakest first</span></div>
+              <div id="ins-topics"></div>
+            </section>
+            <div class="stack">
+              <section class="card">
+                <div class="card-head"><h2>Difficulty</h2></div>
+                <div id="ins-diff"></div>
+              </section>
+              <section class="card">
+                <div class="card-head"><h2>Companies</h2><span class="card-note">Most questions</span></div>
+                <div id="ins-companies"></div>
+              </section>
+            </div>
+          </div>
+
+          <section aria-labelledby="ins-next-title">
+            <h2 class="section-title" id="ins-next-title">Suggested next</h2>
+            <div class="next-list" id="ins-next"></div>
+          </section>
+
+          <section class="card">
+            <div class="card-head"><h2>Solved</h2><span class="card-note" id="ins-history-count"></span></div>
+            <div id="ins-history"></div>
+          </section>
+        </div>
       </div>
     </div>
 

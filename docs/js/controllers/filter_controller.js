@@ -209,17 +209,13 @@ export const FilterController = {
     state.advRulesMinimized = minimized;
     localStorage.setItem("sqlmaster_adv_rules_collapsed", String(minimized));
     const panel = el("drawer-adv-filter-panel");
-    const icon = el("icon-minimize-adv-rules");
     const btn = el("btn-minimize-adv-rules");
 
     if (panel) panel.classList.toggle("minimized", minimized);
-    if (icon) {
-      icon.innerHTML = minimized
-        ? `<polyline points="6 9 12 15 18 9"/>`
-        : `<polyline points="18 15 12 9 6 15"/>`;
-    }
     if (btn) {
-      btn.title = minimized ? "Expand filter rules panel" : "Minimize filter rules panel";
+      btn.title = minimized ? "Show filters" : "Hide filters";
+      btn.setAttribute("aria-expanded", String(!minimized));
+      btn.classList.toggle("active", !minimized);
     }
   },
 
@@ -230,30 +226,30 @@ export const FilterController = {
   getFieldOptions(field) {
     if (field === "status") {
       return [
-        { val: "solved", label: "Solved", color: "#10b981" },
-        { val: "attempted", label: "Attempted", color: "#f59e0b" },
-        { val: "unsolved", label: "Todo / Unsolved", color: "#64748b" },
-        { val: "starred", label: "★ Starred", color: "#eab308" },
-        { val: "notes", label: "✎ Has Notes", color: "#38bdf8" }
+        { val: "solved", label: "Solved" },
+        { val: "attempted", label: "Attempted" },
+        { val: "unsolved", label: "To do" },
+        { val: "starred", label: "Saved" },
+        { val: "notes", label: "Has notes" }
       ];
     }
     if (field === "starred") {
       return [
-        { val: "starred", label: "★ Starred", color: "#eab308" },
-        { val: "unstarred", label: "☆ Without Stars", color: "#64748b" }
+        { val: "starred", label: "Saved" },
+        { val: "unstarred", label: "Not saved" }
       ];
     }
     if (field === "notes") {
       return [
-        { val: "has_notes", label: "✎ With Notes", color: "#38bdf8" },
-        { val: "no_notes", label: "Without Notes", color: "#64748b" }
+        { val: "has_notes", label: "With notes" },
+        { val: "no_notes", label: "Without notes" }
       ];
     }
     if (field === "difficulty") {
       return [
-        { val: "easy", label: "Easy", color: "#059669" },
-        { val: "medium", label: "Med.", color: "#d97706" },
-        { val: "hard", label: "Hard", color: "#e11d48" }
+        { val: "easy", label: "Easy" },
+        { val: "medium", label: "Medium" },
+        { val: "hard", label: "Hard" }
       ];
     }
     if (field === "company") {
@@ -275,7 +271,7 @@ export const FilterController = {
     container.innerHTML = "";
 
     if (state.advRules.length === 0) {
-      container.innerHTML = `<div style="font-size: 0.74rem; color: var(--text-dark-muted); text-align: center; padding: 10px 4px;">No active rules. Click "Add Filter Rule" to construct custom query conditions.</div>`;
+      container.innerHTML = `<p class="card-note">No filter rules. Add one to narrow the list.</p>`;
       return;
     }
 
@@ -284,19 +280,7 @@ export const FilterController = {
       row.className = "adv-rule-row";
       row.dataset.ruleId = rule.id;
 
-      const fieldIcon = rule.field === "status"
-        ? `<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg>`
-        : rule.field === "starred"
-        ? `<svg width="12" height="12" viewBox="0 0 24 24" fill="#eab308" stroke="#eab308" stroke-width="1"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>`
-        : rule.field === "notes"
-        ? `<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/></svg>`
-        : rule.field === "difficulty"
-        ? `<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></svg>`
-        : rule.field === "tags"
-        ? `<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z"/><line x1="7" y1="7" x2="7.01" y2="7"/></svg>`
-        : `<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect width="18" height="18" x="3" y="3" rx="2"/><path d="M9 3v18"/></svg>`;
-
-      let valuesText = `<span style="color: var(--text-dark-muted);">Select values...</span>`;
+      let valuesText = `<span class="card-note">Choose…</span>`;
       if (rule.field === "starred" && (!rule.values || rule.values.length === 0)) {
         rule.values = ["starred"];
       } else if (rule.field === "notes" && (!rule.values || rule.values.length === 0)) {
@@ -308,41 +292,38 @@ export const FilterController = {
         const firstOpt = opts.find(o => o.val === rule.values[0]) || { label: rule.values[0] };
         const extraCount = rule.values.length - 1;
         valuesText = `
-          <span class="adv-val-chip-tag">${escapeHTML(firstOpt.label)}</span>
-          ${extraCount > 0 ? `<span class="adv-val-count-badge">+${extraCount}</span>` : ""}
+          <span class="tag">${escapeHTML(firstOpt.label)}</span>
+          ${extraCount > 0 ? `<span class="tag accent">+${extraCount}</span>` : ""}
         `;
       }
 
       const isSimpleBinary = (rule.field === "starred" || rule.field === "notes");
 
       row.innerHTML = `
-        <div style="display:flex; align-items:center; gap:4px;">
-          <span style="color: var(--text-dark-muted); display:inline-flex;">${fieldIcon}</span>
-          <select class="adv-rule-field-select" data-rule-idx="${idx}" title="Select filter attribute">
+          <select class="adv-rule-field-select" data-rule-idx="${idx}" aria-label="Filter by">
             <option value="status" ${rule.field === "status" ? "selected" : ""}>Status</option>
-            <option value="starred" ${rule.field === "starred" ? "selected" : ""}>Starred</option>
+            <option value="starred" ${rule.field === "starred" ? "selected" : ""}>Saved</option>
             <option value="notes" ${rule.field === "notes" ? "selected" : ""}>Notes</option>
             <option value="difficulty" ${rule.field === "difficulty" ? "selected" : ""}>Difficulty</option>
             <option value="company" ${rule.field === "company" ? "selected" : ""}>Company</option>
-            <option value="tags" ${rule.field === "tags" ? "selected" : ""}>Topics / Tags</option>
+            <option value="tags" ${rule.field === "tags" ? "selected" : ""}>Tags</option>
           </select>
-        </div>
 
         ${isSimpleBinary ? "" : `
-        <select class="adv-rule-op-select" data-rule-idx="${idx}" title="Condition">
+        <select class="adv-rule-op-select" data-rule-idx="${idx}" aria-label="Condition">
           <option value="is" ${rule.op === "is" ? "selected" : ""}>is</option>
           <option value="is_not" ${rule.op === "is_not" ? "selected" : ""}>is not</option>
         </select>
         `}
 
         <div class="adv-rule-val-wrap">
-          <button type="button" class="adv-rule-val-pill-btn" data-rule-idx="${idx}" title="Choose values">
-            <span style="display:flex; align-items:center; gap:4px; overflow:hidden;">${valuesText}</span>
+          <button type="button" class="adv-rule-val-btn" data-rule-idx="${idx}" title="Choose values">
+            <span class="adv-rule-val-text">${valuesText}</span>
             <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="6 9 12 15 18 9"/></svg>
           </button>
         </div>
 
-        <button type="button" class="adv-rule-remove-btn" data-rule-idx="${idx}" title="Remove rule">
+        <button type="button" class="icon-btn adv-rule-remove-btn" data-rule-idx="${idx}" title="Remove rule" aria-label="Remove rule">
           <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
         </button>
       `;
@@ -384,7 +365,7 @@ export const FilterController = {
       });
     });
 
-    container.querySelectorAll(".adv-rule-val-pill-btn").forEach(btn => {
+    container.querySelectorAll(".adv-rule-val-btn").forEach(btn => {
       btn.addEventListener("click", (e) => {
         e.stopPropagation();
         const idx = parseInt(btn.dataset.ruleIdx, 10);
@@ -400,34 +381,17 @@ export const FilterController = {
     const options = FilterController.getFieldOptions(rule.field);
     const popover = document.createElement("div");
     popover.id = "active-rule-values-popover";
-    popover.className = "filter-popover-menu";
-    popover.style.position = "absolute";
-    popover.style.zIndex = "2000";
-    popover.style.maxHeight = "240px";
-    popover.style.overflowY = "auto";
-    popover.style.width = "200px";
+    popover.className = "menu rule-popover";
 
     const rect = anchorEl.getBoundingClientRect();
     popover.style.top = `${rect.bottom + window.scrollY + 4}px`;
-    popover.style.left = `${Math.min(rect.left + window.scrollX, window.innerWidth - 210)}px`;
+    popover.style.left = `${Math.max(8, Math.min(rect.left + window.scrollX, window.innerWidth - 220))}px`;
 
-    popover.innerHTML = `
-      <div style="padding: 4px 10px 6px; font-size: 0.70rem; font-weight: 700; color: var(--text-dark-muted); text-transform: uppercase; border-bottom: 1px solid var(--border-light);">
-        Select ${escapeHTML(rule.field)}
-      </div>
-      <div class="popover-opts-scroll">
-        ${options.map(opt => {
-          const isChecked = rule.values.includes(opt.val);
-          return `
-            <label class="filter-menu-opt" style="padding: 6px 12px; font-size: 0.78rem;">
-              <input type="checkbox" class="rule-val-cb" value="${escapeHTML(opt.val)}" ${isChecked ? "checked" : ""} />
-              <span style="${opt.color ? `color: ${opt.color}; font-weight: 600;` : ""}">${escapeHTML(opt.label)}</span>
-              ${isChecked ? `<svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" style="margin-left:auto;"><polyline points="20 6 9 17 4 12"/></svg>` : ""}
-            </label>
-          `;
-        }).join("")}
-      </div>
-    `;
+    popover.innerHTML = options.map(opt => `
+      <label class="menu-item">
+        <input type="checkbox" class="rule-val-cb" value="${escapeHTML(opt.val)}" ${rule.values.includes(opt.val) ? "checked" : ""}>
+        <span>${escapeHTML(opt.label)}</span>
+      </label>`).join("");
 
     document.body.appendChild(popover);
 

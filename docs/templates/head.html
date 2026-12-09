@@ -2,16 +2,24 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
   <title>MyBench — Open-Source SQL Practice</title>
   <meta name="description" content="Practice MySQL 8.0 interview questions in your browser and help improve the open-source question bank.">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Crect x='2' y='2' width='20' height='20' rx='5' fill='%233445cf'/%3E%3Cpath d='M6 9h12M6 14h12M11 9v9' stroke='%23fff' stroke-width='1.6' fill='none' stroke-linecap='round' opacity='.55'/%3E%3Crect x='12.4' y='10.2' width='5.6' height='2.6' rx='.6' fill='%23fff'/%3E%3C/svg%3E">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
-  <!-- CodeMirror for high-end SQL code editor experience -->
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+  <!-- CodeMirror powers the SQL editor -->
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/codemirror.min.css">
-  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/addon/hint/show-hint.min.css">
-  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/theme/dracula.min.css">
-  <link rel="stylesheet" href="style.css?v=5.0">
+  <link rel="stylesheet" href="style.css?v=8.0">
 </head>
-<body>
+<body data-view="home">
+  <!-- Apply the saved theme before first paint -->
+  <script>
+    try {
+      var t = localStorage.getItem("sqlmaster_theme") || "light";
+      var c = localStorage.getItem("sqlmaster_code_theme") || "light-syntax";
+      [document.documentElement, document.body].forEach(function (n) { n.dataset.theme = t; n.dataset.codeTheme = c; });
+    } catch (e) {}
+  </script>
+  <a class="skip-link" href="#main">Skip to content</a>

@@ -1,96 +1,134 @@
-    <!-- ================= VIEW: COMMUNITY ================= -->
+    <!-- ================= VIEW: CONTRIBUTE ================= -->
     <div id="view-community" class="view-panel">
-      <div class="com-wrap">
-        <header class="com-head">
-          <h1 class="com-title">Practice here. Leave it better.</h1>
-          <p class="com-sub">MyBench is open source. All <span id="community-total">100</span> questions, their test cases and the checker are public files that anyone can improve. You don't need to be an expert: if a question confused you, saying so helps the next person.</p>
-          <div class="com-head-links">
-            <a class="btn-lg btn-primary" href="https://github.com/vipulSP2108/MyBench" target="_blank" rel="noopener">View on GitHub</a>
-            <a class="btn-lg btn-secondary" href="https://github.com/vipulSP2108/MyBench/blob/main/CONTRIBUTING.md" target="_blank" rel="noopener">Contribution guide</a>
+      <div class="page">
+        <header class="page-head">
+          <div>
+            <h1>Practice here. Leave it better.</h1>
+            <p>All <span id="community-total">100</span> questions, their test cases and the checker are public files anyone can improve. If a question confused you, saying so helps the next person.</p>
+          </div>
+          <div class="page-actions">
+            <a class="btn-md btn-secondary" href="https://github.com/vipulSP2108/MyBench/blob/main/CONTRIBUTING.md" target="_blank" rel="noopener">Contribution guide</a>
+            <a class="btn-md btn-secondary" href="https://github.com/vipulSP2108/MyBench" target="_blank" rel="noopener">View on GitHub</a>
           </div>
         </header>
 
-        <h2 class="com-h2">Ways to help</h2>
-        <div class="com-paths">
-          <button class="com-path" id="btn-path-practice">
-            <span class="com-path-time">2 minutes</span>
-            <strong>Report a problem</strong>
-            <span>Solve a question, then use "Improve this question" under its description.</span>
-          </button>
-          <button class="com-path" id="btn-path-propose">
-            <span class="com-path-time">15 minutes</span>
-            <strong>Propose a question</strong>
-            <span>Write it below, run your solution, and share it. No git needed.</span>
-          </button>
-          <a class="com-path" href="https://github.com/vipulSP2108/MyBench/issues?q=is%3Aissue+is%3Aopen+label%3A%22good+first+issue%22" target="_blank" rel="noopener">
-            <span class="com-path-time">An evening</span>
-            <strong>Take a good first issue</strong>
-            <span>Beginner-friendly tasks. Comment on one to claim it.</span>
-          </a>
-          <a class="com-path" href="https://github.com/vipulSP2108/MyBench/issues" target="_blank" rel="noopener">
-            <span class="com-path-time">Ongoing</span>
-            <strong>Improve the platform</strong>
-            <span>Interface, engine compatibility, accessibility and docs.</span>
-          </a>
-        </div>
-
-        <div class="com-cols">
-          <section class="com-card">
-            <h2 class="com-h2">Where the question bank is thin</h2>
-            <p class="com-note">Questions per topic, fewest first. Click a topic to start a proposal for it.</p>
-            <div id="community-coverage"></div>
+        <div class="stack com-stack">
+          <section aria-labelledby="com-paths-title">
+            <h2 class="section-title" id="com-paths-title">Pick a way to help</h2>
+            <div class="com-paths">
+              <button type="button" class="com-path" id="btn-path-practice">
+                <span class="eyebrow">2 minutes</span>
+                <strong>Report a problem</strong>
+                <span class="com-path-text">Open a question and choose "Improve this question" under its description.</span>
+                <span class="com-path-go">Open a question &rarr;</span>
+              </button>
+              <button type="button" class="com-path" id="btn-path-propose">
+                <span class="eyebrow">15 minutes</span>
+                <strong>Propose a question</strong>
+                <span class="com-path-text">Write it here, run your solution, then share it. No git needed.</span>
+                <span class="com-path-go">Start writing &darr;</span>
+              </button>
+              <a class="com-path" href="https://github.com/vipulSP2108/MyBench/issues?q=is%3Aissue+is%3Aopen+label%3A%22good+first+issue%22" target="_blank" rel="noopener">
+                <span class="eyebrow">An evening</span>
+                <strong>Take a first issue</strong>
+                <span class="com-path-text">Tasks labelled for newcomers. Comment on one to claim it.</span>
+                <span class="com-path-go">Browse good first issues &#8599;</span>
+              </a>
+              <a class="com-path" href="https://github.com/vipulSP2108/MyBench/issues" target="_blank" rel="noopener">
+                <span class="eyebrow">Ongoing</span>
+                <strong>Improve the platform</strong>
+                <span class="com-path-text">Interface, engine compatibility, accessibility and docs.</span>
+                <span class="com-path-go">See open issues &#8599;</span>
+              </a>
+            </div>
           </section>
-          <section class="com-card">
-            <h2 class="com-h2">From idea to live question</h2>
-            <ol class="com-steps">
-              <li><strong>Share it</strong><span>Open an issue with your question, or fork the repository.</span></li>
-              <li><strong>Add edge cases</strong><span>Easy needs 4 test cases, Medium 5, Hard 6, including an empty result.</span></li>
-              <li><strong>Check it</strong><span><code>python3 test_quality_gates.py</code> and <code>python3 cli.py validate-all</code></span></li>
-              <li><strong>Open a pull request</strong><span>Once merged, it is published to the live site.</span></li>
-            </ol>
+
+          <section class="card" id="community-history" hidden>
+            <div class="card-head">
+              <h2>Taken to GitHub from this browser</h2>
+              <button type="button" class="btn-link" id="com-history-clear">Clear list</button>
+            </div>
+            <ul class="com-history" id="com-history-list"></ul>
+            <p class="card-note">This list stays on this device. MyBench can't tell whether you posted these.</p>
           </section>
+
+          <div class="two-col">
+            <section class="card">
+              <div class="card-head">
+                <h2>Contributors</h2>
+                <a class="btn-link" href="https://github.com/vipulSP2108/MyBench/graphs/contributors" target="_blank" rel="noopener">On GitHub</a>
+              </div>
+              <div id="community-people" aria-live="polite"><span class="skeleton"></span><span class="skeleton"></span></div>
+            </section>
+            <section class="card">
+              <div class="card-head">
+                <h2>Recent changes</h2>
+                <a class="btn-link" href="https://github.com/vipulSP2108/MyBench/commits/main" target="_blank" rel="noopener">All commits</a>
+              </div>
+              <div id="community-recent" aria-live="polite"><span class="skeleton"></span><span class="skeleton"></span></div>
+            </section>
+          </div>
+
+          <div class="com-layout">
+            <section class="card" id="community-builder">
+              <div class="card-head">
+                <h2>Question builder</h2>
+                <div class="com-head-links">
+                  <button type="button" class="btn-link" id="pq-example">Fill with an example</button>
+                  <button type="button" class="btn-link" id="pq-clear">Clear</button>
+                </div>
+              </div>
+              <p class="card-note">Your draft is saved in this browser. Nothing is shared until you post it on GitHub. Only propose questions you wrote or have the right to share.</p>
+
+              <form id="pq-form" class="pq-form" autocomplete="off">
+                <div class="pq-row">
+                  <label class="pq-field grow"><span>Title</span><input id="pq-title" type="text" maxlength="80" placeholder="Repeat Buyers"></label>
+                  <label class="pq-field"><span>Difficulty</span>
+                    <select id="pq-difficulty"><option>Easy</option><option>Medium</option><option>Hard</option></select>
+                  </label>
+                </div>
+                <div class="pq-row">
+                  <label class="pq-field grow"><span>Company <em>optional</em></span><input id="pq-company" type="text" maxlength="40" placeholder="General"></label>
+                  <label class="pq-field grow"><span>Tags <em>comma separated</em></span><input id="pq-tags" type="text" placeholder="join, window-function"></label>
+                </div>
+                <label class="pq-field"><span>Problem statement</span><textarea id="pq-statement" rows="4" placeholder="What should the query return? Name the columns and the ordering."></textarea></label>
+                <label class="pq-field"><span>Tables and sample rows</span>
+                  <small>One block per table: <code>name: column TYPE, column TYPE</code>, then one row per line. Leave a blank line between tables.</small>
+                  <textarea id="pq-tables" class="mono" rows="6" spellcheck="false" placeholder="orders: order_id INT, customer_id INT, order_date DATE&#10;1, 10, 2026-01-05&#10;2, 10, 2026-02-11"></textarea>
+                </label>
+                <label class="pq-field"><span>Reference solution <em>MySQL 8.0</em></span><textarea id="pq-sql" class="mono" rows="6" spellcheck="false" placeholder="SELECT ..."></textarea></label>
+                <label class="check-line"><input id="pq-order" type="checkbox"> Row order matters when checking answers</label>
+                <div class="pq-actions">
+                  <button type="submit" id="pq-run" class="btn-lg btn-primary">Run solution</button>
+                  <span class="card-note" id="pq-hint">Sharing options appear once your solution runs.</span>
+                </div>
+              </form>
+
+              <div id="pq-result" class="pq-result" role="status" hidden></div>
+              <div id="pq-share" class="pq-actions" hidden>
+                <button type="button" id="pq-issue" class="btn-lg btn-primary">Propose on GitHub</button>
+                <button type="button" id="pq-download" class="btn-lg btn-secondary">Download JSON</button>
+                <button type="button" id="pq-copy" class="btn-lg btn-secondary">Copy JSON</button>
+              </div>
+            </section>
+
+            <aside class="stack">
+              <section class="card">
+                <div class="card-head"><h2>Where help is needed</h2></div>
+                <p class="card-note">Questions per topic, fewest first. Pick one to tag your proposal with it.</p>
+                <div id="community-coverage"></div>
+              </section>
+              <section class="card">
+                <div class="card-head"><h2>From idea to live question</h2></div>
+                <ol class="com-steps">
+                  <li><strong>Share it</strong><span>Open an issue with your question, or fork the repository.</span></li>
+                  <li><strong>Add edge cases</strong><span>Easy needs 4 test cases, Medium 5, Hard 6, including an empty result.</span></li>
+                  <li><strong>Check it</strong><span><code>python3 test_quality_gates.py</code> and <code>python3 cli.py validate-all</code></span></li>
+                  <li><strong>Open a pull request</strong><span>Once merged, it is published to the live site.</span></li>
+                </ol>
+              </section>
+            </aside>
+          </div>
         </div>
-
-        <section class="com-card" id="community-builder">
-          <div class="com-card-head">
-            <h2 class="com-h2">Question builder</h2>
-            <div>
-              <button type="button" class="btn-link-sm" id="pq-example">Fill with an example</button>
-              <button type="button" class="btn-link-sm" id="pq-clear">Clear</button>
-            </div>
-          </div>
-          <p class="com-note">Your draft is saved in this browser. Nothing is shared until you post it on GitHub. Only propose questions you wrote or have the right to share.</p>
-
-          <form id="pq-form" class="pq-form" autocomplete="off">
-            <div class="pq-row">
-              <label class="pq-field grow"><span>Title</span><input id="pq-title" type="text" maxlength="80" placeholder="Repeat Buyers"></label>
-              <label class="pq-field"><span>Difficulty</span>
-                <select id="pq-difficulty"><option>Easy</option><option>Medium</option><option>Hard</option></select>
-              </label>
-            </div>
-            <div class="pq-row">
-              <label class="pq-field grow"><span>Company (optional)</span><input id="pq-company" type="text" maxlength="40" placeholder="General"></label>
-              <label class="pq-field grow"><span>Tags, comma separated</span><input id="pq-tags" type="text" placeholder="join, window-function"></label>
-            </div>
-            <label class="pq-field"><span>Problem statement</span><textarea id="pq-statement" rows="4" placeholder="What should the query return? Name the columns and the ordering."></textarea></label>
-            <label class="pq-field"><span>Tables and sample rows</span>
-              <small>One block per table: <code>name: column TYPE, column TYPE</code>, then one row per line. Leave a blank line between tables.</small>
-              <textarea id="pq-tables" class="mono" rows="6" spellcheck="false" placeholder="orders: order_id INT, customer_id INT, order_date DATE&#10;1, 10, 2026-01-05&#10;2, 10, 2026-02-11"></textarea>
-            </label>
-            <label class="pq-field"><span>Reference solution (MySQL 8.0)</span><textarea id="pq-sql" class="mono" rows="6" spellcheck="false" placeholder="SELECT ..."></textarea></label>
-            <label class="pq-check"><input id="pq-order" type="checkbox"> Row order matters when checking answers</label>
-            <div class="pq-actions">
-              <button type="submit" id="pq-run" class="btn-lg btn-primary">Run solution</button>
-            </div>
-          </form>
-
-          <div id="pq-result" class="pq-result" role="status" hidden></div>
-          <div id="pq-share" class="pq-actions" hidden>
-            <button type="button" id="pq-issue" class="btn-lg btn-primary">Propose on GitHub</button>
-            <button type="button" id="pq-download" class="btn-lg btn-secondary">Download JSON</button>
-            <button type="button" id="pq-copy" class="btn-lg btn-secondary">Copy JSON</button>
-          </div>
-        </section>
       </div>
     </div>
-

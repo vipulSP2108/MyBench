@@ -15,7 +15,7 @@ export const state = {
   questions: [],
   filteredQuestions: [],
   currentQuestion: null,
-  currentView: "practice", // "practice" | "home" | "notes" | "settings"
+  currentView: "home",
   selectedDifficulty: "all", // "all" | "easy" | "medium" | "hard" | "starred"
   selectedCompany: "all",
   selectedSort: "default",
@@ -30,17 +30,18 @@ export const state = {
   editingTestCaseIndex: null,
   testcaseEditMode: "table", // "table" | "json"
 
-  // Home Sheet State
-  homeSegment: "all", // "all" | "starred" | "notes"
-  homeStatusFilters: new Set(), // Set of "solved" | "in-progress" | "unsolved"
-  homeDiffFilters: new Set(), // Set of "easy" | "medium" | "hard"
-  homeCompany: "all",
-  homeSearch: "",
-  homeMatchMode: "all", // "all" | "any"
+  // Problems page filters
+  browse: {
+    segment: "all", // "all" | "starred" | "notes"
+    status: new Set(), // "solved" | "attempted" | "unsolved"
+    diff: new Set(), // "easy" | "medium" | "hard"
+    company: "all",
+    search: "",
+    match: "all", // "all" | "any"
+    tag: null, // topic id
+    sort: localStorage.getItem("sqlmaster_home_sort") || "default"
+  },
   showTopics: localStorage.getItem("sqlmaster_show_topics") !== "false",
-  homeTag: null, // topic id filter
-  homeSort: localStorage.getItem("sqlmaster_home_sort") || "default",
-  calMonthOffset: 0,
 
   // Question Bank Drawer Filter Rules State
   advFilterOpen: true,

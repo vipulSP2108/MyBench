@@ -1,696 +1,538 @@
 /**
- * Testcase Drawer & Console Component
- * Displays Case 1, 2, ... tabs, table/JSON inputs, expected vs actual diff tables, and custom testcase creation.
+ * Results & Test Case Component
+ * "Result" shows the verdict and how the output differs from what was expected.
+ * "Test cases" shows each case's input tables and lets the learner edit or add cases.
  */
 
 import { state } from "../../models/state.js";
 import { Engine } from "../../models/engine.js";
 import { SchemaParser } from "../../models/schema_parser.js";
+import { valsEqual } from "../../models/comparator.js";
 import { el, escapeHTML, showToast } from "../../utils.js";
+import { gridHTML } from "./grid.js";
+import { ICONS } from "./icons.js";
+import { confirmDialog } from "./dialog.js";
+
+const clone = (v) => JSON.parse(JSON.stringify(v));
+let resultIndex = 0;
+let lastMode = "run";
+
+function casesOfQuestion() {
+  const q = state.currentQuestion;
+  if (!q) return [];
+  if (q.test_cases?.length) return q.test_cases;
+  if (!q.sample_data) return [];
+  q.test_cases = [{
+    test_case_id: "tc_1_baseline",
+    description: "Sample data",
+    category: "normal",
+    input_data: clone(q.sample_data),
+    expected_output: q.expected_output || []
+  }];
+  return q.test_cases;
+}
+
+const caseLabel = (tc, i) => tc.category === "custom" ? (tc.description || `Custom ${i + 1}`) : `Case ${i + 1}`;
+
+const columnsOf = (tableName, rows) => rows?.length
+  ? Object.keys(rows[0])
+  : (state.currentQuestion?.tables || []).find(t => t.table_name === tableName)?.columns.map(c => c.column_name) || [];
+
+/* ---------- Comparing outputs ---------- */
+
+/** Works out which columns, cells and rows differ, mirroring the grading rules. */
+function diffOutputs(expected, actual, orderSensitive) {
+  const expCols = expected.length ? Object.keys(expected[0]) : [];
+  const actCols = actual.length ? Object.keys(actual[0]) : [];
+  const lower = (cols) => cols.map(c => c.toLowerCase());
+  const missingCols = expCols.filter(c => !lower(actCols).includes(c.toLowerCase()));
+  const extraCols = actCols.filter(c => !lower(expCols).includes(c.toLowerCase()));
+  const renamedSingle = expCols.length === 1 && actCols.length === 1;
+  const columnsDiffer = !renamedSingle && expected.length > 0 && actual.length > 0 && (missingCols.length > 0 || extraCols.length > 0);
+
+  const yours = { cols: new Set(), rows: new Set(), cells: new Set() };
+  const wanted = { cols: new Set(), rows: new Set(), cells: new Set() };
+
+  if (columnsDiffer) {
+    extraCols.forEach(c => yours.cols.add(c.toLowerCase()));
+    missingCols.forEach(c => wanted.cols.add(c.toLowerCase()));
+    return { yours, wanted, columnsDiffer, missingCols, extraCols };
+  }
+
+  const get = (row, col) => {
+    const key = Object.keys(row).find(k => k.toLowerCase() === col.toLowerCase()) ?? (renamedSingle ? Object.keys(row)[0] : col);
+    return row[key];
+  };
+  const same = (e, a) => expCols.every(c => valsEqual(get(e, c), get(a, c)));
+  const strict = orderSensitive === true || ["true", "full", "1"].includes(String(orderSensitive).toLowerCase());
+
+  if (strict) {
+    actual.forEach((row, i) => {
+      if (!expected[i]) { yours.rows.add(i); return; }
+      expCols.forEach((c, ci) => {
+        if (!valsEqual(get(expected[i], c), get(row, c))) {
+          yours.cells.add(`${i}:${(actCols[renamedSingle ? 0 : lower(actCols).indexOf(c.toLowerCase())] ?? actCols[ci]).toLowerCase()}`);
+          wanted.cells.add(`${i}:${c.toLowerCase()}`);
+        }
+      });
+    });
+    expected.forEach((_, i) => { if (!actual[i]) wanted.rows.add(i); });
+  } else {
+    const used = new Set();
+    expected.forEach((row, i) => {
+      const match = actual.findIndex((a, j) => !used.has(j) && same(row, a));
+      if (match === -1) wanted.rows.add(i);
+      else used.add(match);
+    });
+    actual.forEach((_, j) => { if (!used.has(j)) yours.rows.add(j); });
+  }
+  return { yours, wanted, columnsDiffer, missingCols, extraCols };
+}
+
+function explain(expected, actual, diff) {
+  if (diff.columnsDiffer) {
+    const parts = [];
+    if (diff.missingCols.length) parts.push(`missing ${diff.missingCols.map(c => `<code>${escapeHTML(c)}</code>`).join(", ")}`);
+    if (diff.extraCols.length) parts.push(`unexpected ${diff.extraCols.map(c => `<code>${escapeHTML(c)}</code>`).join(", ")}`);
+    return `The columns don't match: ${parts.join(" and ")}. Check your column aliases.`;
+  }
+  if (expected.length !== actual.length) {
+    return `Expected ${expected.length} row${expected.length === 1 ? "" : "s"}, got ${actual.length}. Check your filters and join conditions.`;
+  }
+  if (diff.yours.cells.size) return "The row count is right, but the highlighted values differ. The order of rows matters here.";
+  return "The row count is right, but the highlighted rows don't match.";
+}
+
+/* ---------- Errors ---------- */
+
+function errorHTML(message) {
+  const text = String(message || "Unknown error");
+  const line = text.match(/LINE (\d+)/i)?.[1] || text.match(/at line (\d+)/i)?.[1];
+  const tips = [
+    [/engine failed to load/i, "The SQL engine is downloaded the first time you run a query. Check your connection and try again."],
+    [/syntax error/i, "Look just before the position the error points to: a missing comma, bracket or keyword is the usual cause."],
+    [/table .*does not exist|catalog error.*table/i, "That table isn't part of this question. The tables you can use are listed in the problem."],
+    [/column .*not found|referenced column|unknown column/i, "That column name doesn't exist in the tables you selected from. Check spelling and table aliases."],
+    [/group by/i, "Every selected column must be aggregated or listed in GROUP BY."],
+    [/function .*does not exist|no function matches/i, "The browser engine doesn't support that function or argument type. Try an equivalent one."],
+    [/ambiguous/i, "Two tables share that column name. Prefix it with the table or its alias."]
+  ];
+  const tip = tips.find(([re]) => re.test(text))?.[1];
+  return `
+    <div class="error-box" role="alert">
+      ${line ? `<p class="error-line">Line ${line}</p>` : ""}
+      <pre>${escapeHTML(text)}</pre>
+      ${tip ? `<p class="error-tip">${tip}</p>` : ""}
+    </div>`;
+}
+
+function verdictHTML(tone, title, detail) {
+  const icon = tone === "ok" ? ICONS.check(16) : ICONS.cross(16);
+  return `<div class="verdict ${tone}">${icon}<strong>${title}</strong>${detail ? `<span>${detail}</span>` : ""}</div>`;
+}
+
+function setBodyView(view) {
+  const results = el("console-results");
+  const cases = el("console-cases");
+  if (results) results.hidden = view !== "result";
+  if (cases) cases.hidden = view !== "cases";
+  document.querySelectorAll(".res-tab").forEach(tab => tab.classList.toggle("active", tab.dataset.view === view));
+}
 
 export const TestcaseComponent = {
-  formatTestCaseInputLines(tc) {
-    const inputTables = (tc && (tc.input_data || tc.tables)) || 
-                        (state.currentQuestion && state.currentQuestion.sample_data) || {};
-    
-    if (Object.keys(inputTables).length === 0) {
-      return `<div class="tc-line-row"><span class="tc-line-num">1</span><span class="tc-line-content">No input tables defined.</span></div>`;
-    }
-    let lineIdx = 1;
-    let html = "";
-    for (const [tblName, rows] of Object.entries(inputTables)) {
-      html += `
-        <div class="tc-line-row tc-table-header-row" style="color: var(--accent-cyan); font-weight: 600; margin-top: ${lineIdx > 1 ? '8px' : '0'}; margin-bottom: 2px;">
-          <span class="tc-line-num">${lineIdx++}</span>
-          <span class="tc-line-content">-- Table: ${escapeHTML(tblName)}</span>
-        </div>
-      `;
-      if (rows && rows.length > 0) {
-        const cols = Object.keys(rows[0]);
-        html += `
-          <div class="tc-line-row tc-cols-header-row" style="opacity: 0.8; font-weight: 600;">
-            <span class="tc-line-num">${lineIdx++}</span>
-            <span class="tc-line-content">${escapeHTML(cols.join("   "))}</span>
-          </div>
-        `;
-        rows.forEach(r => {
-          const lineStr = cols.map(c => r[c] !== null && r[c] !== undefined ? String(r[c]) : "NULL").join("   ");
-          html += `
-            <div class="tc-line-row">
-              <span class="tc-line-num">${lineIdx++}</span>
-              <span class="tc-line-content">${escapeHTML(lineStr)}</span>
-            </div>
-          `;
-        });
-      } else {
-        html += `
-          <div class="tc-line-row">
-            <span class="tc-line-num">${lineIdx++}</span>
-            <span class="tc-line-content" style="color: var(--text-editor-muted); font-style: italic;">(0 rows / empty table)</span>
-          </div>
-        `;
-      }
-    }
-    return html;
+  init() {
+    document.querySelectorAll(".res-tab").forEach(tab => {
+      tab.addEventListener("click", () => {
+        TestcaseComponent.show(tab.dataset.view);
+        state.emit("revealResults");
+      });
+    });
+    el("btn-add-custom-case")?.addEventListener("click", () => TestcaseComponent.addNewCustomCase());
   },
 
-  formatRowsToLines(rows) {
-    if (!rows || rows.length === 0) {
-      return `<div class="tc-line-row"><span class="tc-line-num">1</span><span class="tc-line-content" style="color: var(--text-editor-muted); font-style: italic;">(0 rows / empty result set)</span></div>`;
-    }
-    const cols = Object.keys(rows[0]);
-    let html = "";
-    let lineIdx = 1;
-    html += `
-      <div class="tc-line-row tc-cols-header-row" style="opacity: 0.8; font-weight: 600;">
-        <span class="tc-line-num">${lineIdx++}</span>
-        <span class="tc-line-content">${escapeHTML(cols.join("   |   "))}</span>
-      </div>
-    `;
-    rows.forEach((r) => {
-      const lineStr = cols.map(c => {
-        const val = r[c];
-        return val === null || val === undefined ? "NULL" : String(val);
-      }).join("   |   ");
-      html += `
-        <div class="tc-line-row">
-          <span class="tc-line-num">${lineIdx++}</span>
-          <span class="tc-line-content">${escapeHTML(lineStr)}</span>
-        </div>
-      `;
-    });
-    return html;
+  show(view) {
+    setBodyView(view);
+    if (view === "cases") TestcaseComponent.renderTestcasePanel(state.activeTestCaseIndex || 0);
   },
 
-  renderTestCaseEditor(activeTc, idx) {
-    const isTable = state.testcaseEditMode === "table";
-    const inputData = activeTc.input_data || {};
-    const tableNames = Object.keys(inputData);
+  /* ---------- Result tab ---------- */
 
-    let editorContentHtml = "";
-    if (isTable) {
-      if (tableNames.length === 0) {
-        editorContentHtml = `<div style="color: var(--text-editor-muted); font-size: 0.85rem; padding: 10px;">No tables defined in testcase. Switch to JSON mode to define tables.</div>`;
-      } else {
-        tableNames.forEach(tbl => {
-          const rows = inputData[tbl] || [];
-          const cols = (rows.length > 0) ? Object.keys(rows[0]) : (
-            (state.currentQuestion?.tables || []).find(t => t.table_name === tbl)?.columns.map(c => c.column_name) || []
-          );
-
-          let tableHeaderCols = cols.map(c => {
-            const colType = SchemaParser.getColumnType(tbl, c, state.currentQuestion?.tables);
-            const norm = SchemaParser.normalizeType(colType);
-            const badgeClass = `tc-badge-${norm.baseType.toLowerCase()}`;
-            const typeLabel = norm.baseType + (norm.scale !== null && norm.scale !== undefined && norm.scale > 0 ? `(${norm.precision},${norm.scale})` : (norm.length ? `(${norm.length})` : ''));
-            return `<th>
-              <div class="tc-col-th-inner">
-                <span class="tc-col-name">${escapeHTML(c)}</span>
-                <span class="tc-col-type-badge ${badgeClass}" title="Column Type: ${escapeHTML(colType)}">${escapeHTML(typeLabel)}</span>
-              </div>
-            </th>`;
-          }).join("");
-          tableHeaderCols += `<th style="width: 32px; text-align: center;"></th>`;
-
-          let tableBodyRows = "";
-          rows.forEach((r, rIdx) => {
-            let rowCells = cols.map(c => {
-              const rawVal = r[c] !== null && r[c] !== undefined ? String(r[c]) : "";
-              const colType = SchemaParser.getColumnType(tbl, c, state.currentQuestion?.tables);
-              const parseRes = SchemaParser.parseColumnValue(rawVal, colType);
-              const hasErr = !parseRes.valid;
-              const errTooltip = hasErr ? escapeHTML(parseRes.error || "Invalid format") : "";
-              const errClass = hasErr ? "has-error" : "";
-
-              return `<td>
-                <div class="tc-cell-wrap">
-                  <input type="text"
-                         class="tc-cell-input ${errClass}"
-                         data-table="${escapeHTML(tbl)}"
-                         data-row="${rIdx}"
-                         data-col="${escapeHTML(c)}"
-                         data-type="${escapeHTML(colType)}"
-                         value="${escapeHTML(rawVal)}"
-                         placeholder="NULL"
-                         title="${errTooltip}" />
-                  ${hasErr ? `<span class="tc-cell-err-indicator" title="${errTooltip}">!</span>` : ""}
-                </div>
-              </td>`;
-            }).join("");
-            tableBodyRows += `
-              <tr data-row-idx="${rIdx}">
-                ${rowCells}
-                <td style="text-align: center;">
-                  <button type="button" class="tc-row-del-btn" data-table="${escapeHTML(tbl)}" data-row="${rIdx}" title="Delete Row">
-                    <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
-                  </button>
-                </td>
-              </tr>
-            `;
-          });
-
-          editorContentHtml += `
-            <div class="tc-edit-table-block" data-table-name="${escapeHTML(tbl)}">
-              <div class="tc-edit-table-header">
-                <span class="tc-edit-table-name">Table: ${escapeHTML(tbl)}</span>
-                <button type="button" class="tc-btn-add-row" data-table="${escapeHTML(tbl)}">
-                  <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
-                  <span>Add Row</span>
-                </button>
-              </div>
-              <div style="overflow-x: auto;">
-                <table class="tc-table-grid">
-                  <thead><tr>${tableHeaderCols}</tr></thead>
-                  <tbody>${tableBodyRows || `<tr><td colspan="${cols.length + 1}" style="text-align: center; color: var(--text-editor-muted); padding: 8px; font-style: italic;">No rows. Click '+ Add Row' to insert data.</td></tr>`}</tbody>
-                </table>
-              </div>
-            </div>
-          `;
-        });
-      }
-    } else {
-      const jsonStr = JSON.stringify(inputData, null, 2);
-      editorContentHtml = `
-        <textarea id="tc-json-editor" class="tc-json-textarea" spellcheck="false" placeholder="Enter input tables JSON here...">${escapeHTML(jsonStr)}</textarea>
-      `;
-    }
-
-    return `
-      <div class="tc-edit-container">
-        <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px;">
-          <span style="font-size: 0.78rem; color: var(--text-editor-muted); font-weight: 500;">
-            Modify input table rows or paste raw JSON. Type parsers automatically validate, format, and derive expected output upon saving.
-          </span>
-          <div style="display: flex; gap: 4px;">
-            <button id="btn-tc-mode-table" class="tc-edit-action-btn ${isTable ? 'active' : ''}">Table Mode</button>
-            <button id="btn-tc-mode-json" class="tc-edit-action-btn ${!isTable ? 'active' : ''}">JSON Mode</button>
-          </div>
-        </div>
-
-        ${editorContentHtml}
-
-        <div class="tc-edit-bottom-bar">
-          <button id="btn-tc-cancel-edit" class="tc-edit-action-btn">Cancel</button>
-          <button id="btn-tc-save-edit" class="tc-edit-action-btn success">
-            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg>
-            <span>Save & Derive Expected Output</span>
-          </button>
-        </div>
-      </div>
-    `;
+  renderIdle() {
+    const box = el("console-results");
+    if (!box) return;
+    box.innerHTML = `
+      <div class="empty compact">
+        <h3>No results yet</h3>
+        <p><strong>Run</strong> checks your query against the test cases. <strong>Submit</strong> also records the question as solved.</p>
+      </div>`;
   },
 
-  attachTestCaseEditorListeners(activeTc, idx) {
-    el("btn-tc-mode-table")?.addEventListener("click", (e) => {
-      e.preventDefault();
-      e.stopPropagation();
-      const jsonEl = el("tc-json-editor");
-      if (jsonEl) {
-        try {
-          const parsed = JSON.parse(jsonEl.value);
-          const validation = SchemaParser.validateAllTables(parsed, state.currentQuestion?.tables);
-          if (!validation.valid) {
-            const firstErr = validation.errors[0];
-            showToast(`Schema Mismatch: Table '${firstErr.table}', Row ${firstErr.row + 1}, Column '${firstErr.col}': ${firstErr.error}`);
-            return;
-          }
-          activeTc.input_data = validation.normalizedData;
-        } catch (err) {
-          showToast(`Invalid JSON syntax. Please correct JSON before switching to Table Mode.`);
-          return;
-        }
-      }
-      state.testcaseEditMode = "table";
-      TestcaseComponent.renderTestcasePanel(idx);
-    });
-
-    el("btn-tc-mode-json")?.addEventListener("click", (e) => {
-      e.preventDefault();
-      e.stopPropagation();
-      document.querySelectorAll(".tc-cell-input").forEach(inp => {
-        const tbl = inp.dataset.table;
-        const rIdx = parseInt(inp.dataset.row, 10);
-        const col = inp.dataset.col;
-        if (tbl && activeTc.input_data[tbl] && activeTc.input_data[tbl][rIdx]) {
-          const colType = inp.dataset.type || SchemaParser.getColumnType(tbl, col, state.currentQuestion?.tables);
-          const parsed = SchemaParser.parseColumnValue(inp.value, colType);
-          activeTc.input_data[tbl][rIdx][col] = parsed.valid ? parsed.value : inp.value;
-        }
-      });
-      state.testcaseEditMode = "json";
-      TestcaseComponent.renderTestcasePanel(idx);
-    });
-
-    el("btn-tc-cancel-edit")?.addEventListener("click", (e) => {
-      e.preventDefault();
-      e.stopPropagation();
-      state.editingTestCaseIndex = null;
-      TestcaseComponent.renderTestcasePanel(idx);
-    });
-
-    document.querySelectorAll(".tc-btn-add-row").forEach(btn => {
-      btn.addEventListener("click", (e) => {
-        e.preventDefault();
-        e.stopPropagation();
-        const tbl = btn.dataset.table;
-        if (!tbl || !activeTc.input_data[tbl]) return;
-        const rows = activeTc.input_data[tbl];
-        const newRow = {};
-        const cols = rows.length > 0 ? Object.keys(rows[0]) : (
-          (state.currentQuestion?.tables || []).find(t => t.table_name === tbl)?.columns.map(c => c.column_name) || []
-        );
-        cols.forEach(c => newRow[c] = null);
-        rows.push(newRow);
-        TestcaseComponent.renderTestcasePanel(idx);
-      });
-    });
-
-    document.querySelectorAll(".tc-row-del-btn").forEach(btn => {
-      btn.addEventListener("click", (e) => {
-        e.preventDefault();
-        e.stopPropagation();
-        const tbl = btn.dataset.table;
-        const rIdx = parseInt(btn.dataset.row, 10);
-        if (tbl && activeTc.input_data[tbl] && !isNaN(rIdx)) {
-          activeTc.input_data[tbl].splice(rIdx, 1);
-          TestcaseComponent.renderTestcasePanel(idx);
-        }
-      });
-    });
-
-    document.querySelectorAll(".tc-cell-input").forEach(input => {
-      input.addEventListener("click", (e) => e.stopPropagation());
-      input.addEventListener("focus", (e) => e.stopPropagation());
-
-      input.addEventListener("input", (e) => {
-        const tbl = e.target.dataset.table;
-        const rIdx = parseInt(e.target.dataset.row, 10);
-        const col = e.target.dataset.col;
-        const colType = e.target.dataset.type || SchemaParser.getColumnType(tbl, col, state.currentQuestion?.tables);
-        const rawVal = e.target.value;
-
-        const res = SchemaParser.parseColumnValue(rawVal, colType);
-        const cellWrap = e.target.closest(".tc-cell-wrap");
-        let errBadge = cellWrap?.querySelector(".tc-cell-err-indicator");
-
-        if (!res.valid) {
-          e.target.classList.add("has-error");
-          e.target.title = res.error || "Invalid format";
-          if (!errBadge && cellWrap) {
-            errBadge = document.createElement("span");
-            errBadge.className = "tc-cell-err-indicator";
-            errBadge.textContent = "!";
-            cellWrap.appendChild(errBadge);
-          }
-          if (errBadge) errBadge.title = res.error || "Invalid format";
-          if (tbl && activeTc.input_data[tbl] && activeTc.input_data[tbl][rIdx]) {
-            activeTc.input_data[tbl][rIdx][col] = rawVal;
-          }
-        } else {
-          e.target.classList.remove("has-error");
-          e.target.title = "";
-          if (errBadge) errBadge.remove();
-
-          if (tbl && activeTc.input_data[tbl] && activeTc.input_data[tbl][rIdx]) {
-            activeTc.input_data[tbl][rIdx][col] = res.value;
-          }
-        }
-      });
-
-      input.addEventListener("blur", (e) => {
-        const tbl = e.target.dataset.table;
-        const rIdx = parseInt(e.target.dataset.row, 10);
-        const col = e.target.dataset.col;
-        const colType = e.target.dataset.type || SchemaParser.getColumnType(tbl, col, state.currentQuestion?.tables);
-        const rawVal = e.target.value;
-
-        const res = SchemaParser.parseColumnValue(rawVal, colType);
-        if (res.valid) {
-          e.target.classList.remove("has-error");
-          e.target.title = "";
-          const cellWrap = e.target.closest(".tc-cell-wrap");
-          cellWrap?.querySelector(".tc-cell-err-indicator")?.remove();
-
-          if (res.formatted !== undefined && rawVal.trim() !== "") {
-            e.target.value = res.formatted === "NULL" ? "" : res.formatted;
-          }
-          if (tbl && activeTc.input_data[tbl] && activeTc.input_data[tbl][rIdx]) {
-            activeTc.input_data[tbl][rIdx][col] = res.value;
-          }
-        }
-      });
-    });
-
-    const jsonTextarea = el("tc-json-editor");
-    if (jsonTextarea) {
-      jsonTextarea.addEventListener("click", (e) => e.stopPropagation());
-      jsonTextarea.addEventListener("focus", (e) => e.stopPropagation());
-      jsonTextarea.addEventListener("input", (e) => {
-        try {
-          activeTc.input_data = JSON.parse(e.target.value);
-        } catch (err) {
-          // Keep typing
-        }
-      });
-    }
-
-    document.querySelector(".tc-edit-container")?.addEventListener("click", (e) => {
-      e.stopPropagation();
-    });
-
-    el("btn-tc-save-edit")?.addEventListener("click", async (e) => {
-      e.preventDefault();
-      e.stopPropagation();
-      const saveBtn = el("btn-tc-save-edit");
-      if (saveBtn) saveBtn.disabled = true;
-
-      try {
-        let candidateData = activeTc.input_data;
-        if (state.testcaseEditMode === "table") {
-          document.querySelectorAll(".tc-cell-input").forEach(inp => {
-            const tbl = inp.dataset.table;
-            const rIdx = parseInt(inp.dataset.row, 10);
-            const col = inp.dataset.col;
-            if (tbl && candidateData[tbl] && candidateData[tbl][rIdx]) {
-              candidateData[tbl][rIdx][col] = inp.value;
-            }
-          });
-        } else if (state.testcaseEditMode === "json") {
-          const jsonEl = el("tc-json-editor");
-          if (jsonEl) {
-            try {
-              candidateData = JSON.parse(jsonEl.value);
-            } catch (jsonErr) {
-              showToast(`JSON Syntax Error: ${jsonErr.message}`);
-              if (saveBtn) saveBtn.disabled = false;
-              return;
-            }
-          }
-        }
-
-        // Validate all tables and columns against question schema
-        const validation = SchemaParser.validateAllTables(candidateData, state.currentQuestion?.tables);
-        if (!validation.valid) {
-          const firstErr = validation.errors[0];
-          const errorMsg = `Validation Error: Table '${firstErr.table}', Row ${firstErr.row + 1}, Column '${firstErr.col}': ${firstErr.error}`;
-          showToast(errorMsg);
-
-          // In table mode, focus and highlight the invalid cell
-          if (state.testcaseEditMode === "table") {
-            const badInput = document.querySelector(`.tc-cell-input[data-table="${firstErr.table}"][data-row="${firstErr.row}"][data-col="${firstErr.col}"]`);
-            if (badInput) {
-              badInput.classList.add("has-error");
-              badInput.focus();
-              badInput.scrollIntoView({ behavior: "smooth", block: "center" });
-            }
-          }
-          if (saveBtn) saveBtn.disabled = false;
-          return;
-        }
-
-        // Validated successfully! Save normalized data
-        activeTc.input_data = validation.normalizedData;
-        activeTc.is_edited = true;
-
-        showToast("Validating and calculating expected output...");
-        const d = await Engine.deriveExpectedOutput(state.currentQuestion.slug, activeTc.input_data);
-        if (d.success) {
-          activeTc.expected_output = d.expected_output;
-        }
-
-        state.editingTestCaseIndex = null;
-        TestcaseComponent.renderTestcasePanel(idx);
-        showToast("Testcase updated & expected output derived!");
-      } catch (err) {
-        console.error("Save testcase failed:", err);
-        showToast(`Error updating testcase: ${err.message}`);
-        if (saveBtn) saveBtn.disabled = false;
-      }
-    });
+  renderLoading(message) {
+    setBodyView("result");
+    const box = el("console-results");
+    if (!box) return;
+    box.innerHTML = `<div class="running" role="status"><span class="spinner"></span><span id="running-message">${escapeHTML(message)}</span></div>`;
   },
 
-  deleteCustomCase(idx) {
-    if (!state.currentQuestion || !state.currentQuestion.test_cases) return;
-    const cases = state.currentQuestion.test_cases;
-    if (!cases[idx]) return;
-    cases.splice(idx, 1);
-    state.editingTestCaseIndex = null;
-    const nextIdx = Math.max(0, Math.min(idx, cases.length - 1));
-    TestcaseComponent.renderTestcasePanel(nextIdx);
-    showToast("Custom testcase deleted");
+  setLoadingMessage(message) {
+    const node = el("running-message");
+    if (node) node.textContent = message;
   },
 
-  resetTestCaseToDefault(idx) {
-    if (!state.currentQuestion || !state.currentQuestion.test_cases) return;
-    const original = state.currentQuestion.original_test_cases && state.currentQuestion.original_test_cases[idx];
-    if (!original) return;
-    const tc = state.currentQuestion.test_cases[idx];
-    tc.input_data = JSON.parse(JSON.stringify(original.input_data));
-    tc.expected_output = JSON.parse(JSON.stringify(original.expected_output));
-    tc.is_edited = false;
-    state.editingTestCaseIndex = null;
-    TestcaseComponent.renderTestcasePanel(idx);
-    showToast(`Reset Case ${idx + 1} to original values`);
+  renderError(message) {
+    setBodyView("result");
+    const box = el("console-results");
+    if (box) box.innerHTML = verdictHTML("bad", "Query failed") + errorHTML(message);
   },
 
-  renderTestcasePanel(idx = 0) {
-    state.activeTestCaseIndex = idx;
-    let cases = (state.testResults && state.testResults.test_cases) || 
-                (state.currentQuestion && state.currentQuestion.test_cases) || [];
+  renderResults(data, mode = lastMode) {
+    lastMode = mode;
+    state.testResults = data;
+    if (data?.error && !data.test_cases) return TestcaseComponent.renderError(data.error);
 
-    if (cases.length === 0 && state.currentQuestion && state.currentQuestion.sample_data) {
-      cases = [
-        {
-          test_case_id: "tc_1_baseline",
-          description: "Sample Data Baseline",
-          category: "normal",
-          input_data: state.currentQuestion.sample_data,
-          expected_output: state.currentQuestion.expected_output || []
-        }
-      ];
-    }
+    const results = data?.test_cases || [];
+    const firstFail = results.findIndex(r => !r.passed);
+    resultIndex = firstFail === -1 ? 0 : firstFail;
+    setBodyView("result");
+    TestcaseComponent.drawResult();
+  },
 
-    const tabsRow = el("test-case-tabs");
-    if (tabsRow) {
-      tabsRow.innerHTML = "";
-      cases.forEach((tc, i) => {
-        const tabBtn = document.createElement("button");
-        const isRun = Boolean(state.testResults && state.testResults.test_cases);
-        const isPassed = tc.passed;
-        let statusClass = "neutral";
-        let iconHtml = "";
-
-        if (isRun) {
-          statusClass = isPassed ? "pass" : "fail";
-          iconHtml = isPassed
-            ? `<span class="tc-pill-icon pass"><svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg></span>`
-            : `<span class="tc-pill-icon fail"><svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></span>`;
-        }
-
-        tabBtn.className = `tc-tab-pill ${statusClass} ${i === idx ? "active" : ""}`;
-        const titleLabel = tc.category === "custom" ? (tc.description || `Custom ${i + 1}`) : `Case ${i + 1}`;
-        const editedMarker = tc.is_edited ? `<span style="font-size:0.75rem; color:var(--accent-blue); margin-left:3px;" title="User Modified Testcase">*</span>` : "";
-
-        let closeBtnHtml = "";
-        if (tc.category === "custom") {
-          closeBtnHtml = `<span class="tc-tab-close-btn" title="Delete custom testcase" data-tc-idx="${i}"><svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></span>`;
-        }
-
-        tabBtn.innerHTML = `<span>${escapeHTML(titleLabel)}${editedMarker}</span> ${iconHtml} ${closeBtnHtml}`;
-        tabBtn.title = tc.description || `Case ${i + 1}`;
-        tabBtn.addEventListener("click", (e) => {
-          if (e.target.closest(".tc-tab-close-btn")) {
-            e.stopPropagation();
-            TestcaseComponent.deleteCustomCase(i);
-            return;
-          }
-          TestcaseComponent.renderTestcasePanel(i);
-        });
-        tabsRow.appendChild(tabBtn);
-      });
-    }
-
-    const resultsEl = el("console-results");
-    if (!resultsEl) return;
-
-    if (cases.length === 0) {
-      resultsEl.innerHTML = `<div style="color: var(--text-editor-muted); font-size: 0.85rem; padding: 12px;">No test cases found for this question.</div>`;
+  drawResult() {
+    const box = el("console-results");
+    const data = state.testResults;
+    if (!box || !data?.test_cases) return;
+    const results = data.test_cases;
+    const tc = results[resultIndex] || results[0];
+    if (!tc) {
+      box.innerHTML = `<div class="grid-empty">This question has no test cases.</div>`;
       return;
     }
 
-    const activeTc = cases[idx] || cases[0];
-    const isRun = Boolean(state.testResults && state.testResults.test_cases);
-    const isEditing = state.editingTestCaseIndex === idx;
+    const passed = results.filter(r => r.passed).length;
+    const allPassed = passed === results.length;
+    const errored = results.some(r => r.error);
+    const ms = data.total_ms ?? results.reduce((sum, r) => sum + (r.elapsed_ms || 0), 0);
+    const title = allPassed ? (lastMode === "submit" ? "Accepted" : "All cases pass") : errored ? "Runtime error" : "Wrong answer";
+    const detail = `${passed}/${results.length} passed · ${ms} ms`;
+    const nudge = allPassed && lastMode === "run" ? `<p class="verdict-note">Submit to record this question as solved.</p>` : "";
 
-    const statusBadge = el("console-status-badge");
-    const bracketIcon = el("testcase-bracket-icon");
-    if (statusBadge) {
-      if (isRun) {
-        if (state.testResults.all_passed) {
-          statusBadge.className = "testcase-status-badge pass";
-          statusBadge.textContent = "Accepted";
-          if (bracketIcon) bracketIcon.innerHTML = `<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#22c55e" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>`;
-        } else {
-          statusBadge.className = "testcase-status-badge fail";
-          statusBadge.textContent = "Wrong Answer";
-          if (bracketIcon) bracketIcon.innerHTML = `<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#ef4444" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>`;
-        }
-      } else {
-        statusBadge.className = "testcase-status-badge ready";
-        statusBadge.textContent = "Ready";
-        if (bracketIcon) bracketIcon.innerHTML = `<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="16 18 22 12 16 6"/><polyline points="8 6 2 12 8 18"/></svg>`;
-      }
-    }
+    const pills = results.length > 1 ? `
+      <div class="case-tabs" role="tablist" aria-label="Test case results">
+        ${results.map((r, i) => `
+          <button type="button" role="tab" aria-selected="${i === resultIndex}" class="case-pill ${r.passed ? "pass" : "fail"} ${i === resultIndex ? "active" : ""}" data-result="${i}" title="${escapeHTML(r.description || "")}">
+            ${r.passed ? ICONS.check(11) : ICONS.cross(11)} Case ${i + 1}
+          </button>`).join("")}
+      </div>` : "";
 
-    let verdictHtml = "";
-    let errorHtml = "";
-    let outputSectionHtml = "";
-
-    if (isRun) {
-      if (activeTc.passed) {
-        verdictHtml = `<h3 class="testcase-verdict pass">Accepted</h3>`;
-      } else if (activeTc.error) {
-        verdictHtml = `<h3 class="testcase-verdict fail">Runtime Error</h3>`;
-        errorHtml = `
-          <div class="runtime-error-box">
-            <strong>Execution Error:</strong>
-            <pre class="error-pre">${escapeHTML(activeTc.error)}</pre>
-          </div>
-        `;
-      } else {
-        verdictHtml = `<h3 class="testcase-verdict fail">Wrong Answer</h3>`;
-      }
-
-      outputSectionHtml = `
-        <div class="tc-section-label">Your Output</div>
-        <div class="testcase-code-box">${TestcaseComponent.formatRowsToLines(activeTc.actual_output)}</div>
-
-        <div class="tc-section-label">Expected</div>
-        <div class="testcase-code-box">${TestcaseComponent.formatRowsToLines(activeTc.expected_output)}</div>
-
-        <div style="font-size: 0.76rem; color: var(--text-editor-muted); margin-top: 10px;">
-          ${escapeHTML(activeTc.message || "")} · ${activeTc.elapsed_ms || 0} ms
-        </div>
-      `;
+    let body = "";
+    if (tc.error) {
+      body = errorHTML(tc.error);
     } else {
-      outputSectionHtml = `
-        <div class="tc-section-label">Expected Output Preview</div>
-        <div class="testcase-code-box">${TestcaseComponent.formatRowsToLines(activeTc.expected_output)}</div>
-        <div style="font-size: 0.78rem; color: var(--text-editor-muted); margin-top: 10px;">
-          Case ${idx + 1}: ${escapeHTML(activeTc.description || "")} (${activeTc.category || "normal"}). Click <strong>Run</strong> (Cmd + ') or <strong>Submit</strong> (Cmd + Enter) to validate.
-        </div>
-      `;
+      const expected = tc.expected_output || [];
+      const actual = tc.actual_output || [];
+      const diff = tc.passed ? null : diffOutputs(expected, actual, state.currentQuestion?.order_sensitive);
+      body = `
+        ${diff ? `<p class="diff-explain">${explain(expected, actual, diff)}</p>` : ""}
+        <div class="compare">
+          <div><h4>Your output <span>${actual.length} row${actual.length === 1 ? "" : "s"}</span></h4>${gridHTML(actual, { marks: diff?.yours })}</div>
+          <div><h4>Expected <span>${expected.length} row${expected.length === 1 ? "" : "s"}</span></h4>${gridHTML(expected, { marks: diff?.wanted })}</div>
+        </div>`;
     }
 
-    const inputBlockHtml = isEditing 
-      ? TestcaseComponent.renderTestCaseEditor(activeTc, idx)
-      : `<div class="testcase-code-box">${TestcaseComponent.formatTestCaseInputLines(activeTc)}</div>`;
+    box.innerHTML = `
+      ${verdictHTML(allPassed ? "ok" : "bad", title, detail)}
+      ${nudge}
+      ${pills}
+      <p class="case-desc">${escapeHTML(tc.description || `Case ${resultIndex + 1}`)}
+        <button type="button" class="btn-link" data-open-case="${resultIndex}">View input</button></p>
+      ${body}`;
 
-    resultsEl.innerHTML = `
-      ${verdictHtml}
-      ${errorHtml}
+    box.querySelectorAll("[data-result]").forEach(btn => btn.addEventListener("click", () => {
+      resultIndex = Number(btn.dataset.result);
+      TestcaseComponent.drawResult();
+    }));
+    box.querySelector("[data-open-case]")?.addEventListener("click", () => {
+      state.activeTestCaseIndex = resultIndex;
+      TestcaseComponent.show("cases");
+    });
+  },
 
-      <div class="tc-section-header">
-        <div class="tc-section-label">
-          Input
-          ${activeTc.is_edited ? '<span style="color: var(--accent-blue); font-size: 0.72rem; font-weight: normal; margin-left: 6px;">(Modified)</span>' : ''}
-        </div>
-        <div class="tc-input-actions">
-          <button id="btn-toggle-edit-tc" class="tc-edit-action-btn ${isEditing ? 'active' : ''}" title="${isEditing ? 'Cancel Edit' : 'Edit Input Values'}">
-            <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/></svg>
-            <span>${isEditing ? 'Cancel Edit' : 'Edit Testcase'}</span>
-          </button>
-          ${activeTc.is_edited && activeTc.category !== 'custom' ? `
-            <button id="btn-reset-tc" class="tc-edit-action-btn" title="Reset this testcase to original default input">
-              <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="1 4 1 10 7 10"/><path d="M3.51 15a9 9 0 1 0 2.13-9.36L1 10"/></svg>
-              <span>Reset Default</span>
-            </button>
-          ` : ''}
-          ${activeTc.category === 'custom' ? `
-            <button id="btn-delete-tc" class="tc-edit-action-btn danger" title="Delete this custom testcase">
-              <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
-              <span>Delete</span>
-            </button>
-          ` : ''}
+  /* ---------- Test cases tab ---------- */
+
+  renderTestcasePanel(idx = 0) {
+    const cases = casesOfQuestion();
+    idx = Math.max(0, Math.min(idx, cases.length - 1));
+    state.activeTestCaseIndex = idx;
+
+    const count = el("cases-count");
+    if (count) count.textContent = cases.length || "";
+
+    const tabs = el("test-case-tabs");
+    const detail = el("case-detail");
+    if (!tabs || !detail) return;
+
+    tabs.innerHTML = cases.map((tc, i) => `
+      <button type="button" class="case-pill ${i === idx ? "active" : ""}" data-case="${i}" title="${escapeHTML(tc.description || "")}">
+        ${escapeHTML(caseLabel(tc, i))}${tc.is_edited && tc.category !== "custom" ? `<span class="edited-dot" title="Edited by you"></span>` : ""}
+      </button>`).join("");
+    tabs.querySelectorAll("[data-case]").forEach(btn => btn.addEventListener("click", () => {
+      state.editingTestCaseIndex = null;
+      TestcaseComponent.renderTestcasePanel(Number(btn.dataset.case));
+    }));
+
+    const tc = cases[idx];
+    if (!tc) {
+      detail.innerHTML = `<div class="grid-empty">This question has no test cases.</div>`;
+      return;
+    }
+
+    if (state.editingTestCaseIndex === idx) {
+      detail.innerHTML = TestcaseComponent.renderTestCaseEditor(tc);
+      TestcaseComponent.attachTestCaseEditorListeners(tc, idx);
+      return;
+    }
+
+    const input = tc.input_data || tc.tables || state.currentQuestion?.sample_data || {};
+    detail.innerHTML = `
+      <div class="case-head">
+        <p>${escapeHTML(tc.description || `Case ${idx + 1}`)}</p>
+        <div class="case-actions">
+          <button type="button" id="btn-toggle-edit-tc" class="btn-sm btn-secondary">Edit input</button>
+          ${tc.is_edited && tc.category !== "custom" ? `<button type="button" id="btn-reset-tc" class="btn-sm btn-ghost">Restore original</button>` : ""}
+          ${tc.category === "custom" ? `<button type="button" id="btn-delete-tc" class="btn-sm btn-ghost text-danger">Delete case</button>` : ""}
         </div>
       </div>
+      ${Object.entries(input).map(([table, rows]) => `
+        <h4 class="grid-title">Input <code>${escapeHTML(table)}</code></h4>
+        ${gridHTML(rows, { columns: columnsOf(table, rows), limit: 50 })}`).join("") || `<div class="grid-empty">No input tables.</div>`}
+      <h4 class="grid-title">Expected output</h4>
+      ${gridHTML(tc.expected_output || [])}`;
 
-      ${inputBlockHtml}
-
-      ${outputSectionHtml}
-    `;
-
-    el("btn-toggle-edit-tc")?.addEventListener("click", (e) => {
-      e.preventDefault();
-      e.stopPropagation();
-      state.editingTestCaseIndex = isEditing ? null : idx;
+    el("btn-toggle-edit-tc")?.addEventListener("click", () => {
+      state.editingTestCaseIndex = idx;
       TestcaseComponent.renderTestcasePanel(idx);
     });
+    el("btn-reset-tc")?.addEventListener("click", () => TestcaseComponent.resetTestCaseToDefault(idx));
+    el("btn-delete-tc")?.addEventListener("click", () => TestcaseComponent.deleteCustomCase(idx));
+  },
 
-    el("btn-reset-tc")?.addEventListener("click", (e) => {
-      e.preventDefault();
-      e.stopPropagation();
-      TestcaseComponent.resetTestCaseToDefault(idx);
-    });
+  renderTestCaseEditor(tc) {
+    const asTable = state.testcaseEditMode === "table";
+    const input = tc.input_data || {};
+    let editor = "";
 
-    el("btn-delete-tc")?.addEventListener("click", (e) => {
-      e.preventDefault();
-      e.stopPropagation();
-      TestcaseComponent.deleteCustomCase(idx);
-    });
-
-    resultsEl.addEventListener("click", (e) => {
-      // Prevent any clicks inside testcase console from bubbling up to editor-panel
-      e.stopPropagation();
-    });
-
-    if (isEditing) {
-      TestcaseComponent.attachTestCaseEditorListeners(activeTc, idx);
+    if (!asTable) {
+      editor = `<textarea id="tc-json-editor" class="tc-json" spellcheck="false" aria-label="Input tables as JSON">${escapeHTML(JSON.stringify(input, null, 2))}</textarea>`;
+    } else if (!Object.keys(input).length) {
+      editor = `<div class="grid-empty">No tables in this case. Switch to JSON to define them.</div>`;
+    } else {
+      editor = Object.entries(input).map(([table, rows = []]) => {
+        const cols = columnsOf(table, rows);
+        const types = cols.map(c => SchemaParser.getColumnType(table, c, state.currentQuestion?.tables));
+        const body = rows.map((row, r) => `
+          <tr>
+            ${cols.map((c, i) => {
+              const raw = row[c] === null || row[c] === undefined ? "" : String(row[c]);
+              const parsed = SchemaParser.parseColumnValue(raw, types[i]);
+              return `<td><input type="text" class="tc-cell-input ${parsed.valid ? "" : "has-error"}" value="${escapeHTML(raw)}" placeholder="NULL"
+                data-table="${escapeHTML(table)}" data-row="${r}" data-col="${escapeHTML(c)}" data-type="${escapeHTML(types[i])}"
+                aria-label="${escapeHTML(`${table} row ${r + 1} ${c}`)}" title="${parsed.valid ? "" : escapeHTML(parsed.error || "Invalid value")}"></td>`;
+            }).join("")}
+            <td class="tc-row-actions"><button type="button" class="icon-btn tc-row-del-btn" data-table="${escapeHTML(table)}" data-row="${r}" aria-label="Delete row ${r + 1}">${ICONS.cross(12)}</button></td>
+          </tr>`).join("");
+        return `
+          <div class="tc-edit-head">
+            <h4 class="grid-title">Input <code>${escapeHTML(table)}</code></h4>
+            <button type="button" class="btn-sm btn-ghost tc-btn-add-row" data-table="${escapeHTML(table)}">+ Row</button>
+          </div>
+          <div class="grid-wrap">
+            <table class="data-table editable">
+              <thead><tr>${cols.map((c, i) => `<th>${escapeHTML(c)}<small>${escapeHTML(types[i])}</small></th>`).join("")}<th><span class="sr-only">Remove</span></th></tr></thead>
+              <tbody>${body || `<tr><td colspan="${cols.length + 1}">No rows yet.</td></tr>`}</tbody>
+            </table>
+          </div>`;
+      }).join("");
     }
+
+    return `
+      <div class="case-head">
+        <p>Change the rows, then save. The expected output is recalculated from the reference query.</p>
+        <div class="seg" aria-label="Editing mode">
+          <button type="button" id="btn-tc-mode-table" class="${asTable ? "active" : ""}">Table</button>
+          <button type="button" id="btn-tc-mode-json" class="${asTable ? "" : "active"}">JSON</button>
+        </div>
+      </div>
+      ${editor}
+      <div class="case-actions end">
+        <button type="button" id="btn-tc-cancel-edit" class="btn-sm btn-ghost">Cancel</button>
+        <button type="button" id="btn-tc-save-edit" class="btn-sm btn-primary">Save case</button>
+      </div>`;
+  },
+
+  attachTestCaseEditorListeners(tc, idx) {
+    const tables = () => state.currentQuestion?.tables;
+    const redraw = () => TestcaseComponent.renderTestcasePanel(idx);
+    const describe = (err) => `${err.table}, row ${err.row + 1}, ${err.col}: ${err.error}`;
+
+    el("btn-tc-mode-table")?.addEventListener("click", () => {
+      const json = el("tc-json-editor");
+      if (json) {
+        try {
+          const check = SchemaParser.validateAllTables(JSON.parse(json.value), tables());
+          if (!check.valid) return showToast(describe(check.errors[0]), "error");
+          tc.input_data = check.normalizedData;
+        } catch (err) {
+          return showToast("Fix the JSON before switching to the table view", "error");
+        }
+      }
+      state.testcaseEditMode = "table";
+      redraw();
+    });
+
+    el("btn-tc-mode-json")?.addEventListener("click", () => {
+      state.testcaseEditMode = "json";
+      redraw();
+    });
+
+    el("btn-tc-cancel-edit")?.addEventListener("click", () => {
+      // A custom case that was never saved keeps its sample rows
+      state.editingTestCaseIndex = null;
+      redraw();
+    });
+
+    document.querySelectorAll(".tc-btn-add-row").forEach(btn => btn.addEventListener("click", () => {
+      const rows = tc.input_data[btn.dataset.table];
+      if (!rows) return;
+      rows.push(Object.fromEntries(columnsOf(btn.dataset.table, rows).map(c => [c, null])));
+      redraw();
+    }));
+
+    document.querySelectorAll(".tc-row-del-btn").forEach(btn => btn.addEventListener("click", () => {
+      tc.input_data[btn.dataset.table]?.splice(Number(btn.dataset.row), 1);
+      redraw();
+    }));
+
+    document.querySelectorAll(".tc-cell-input").forEach(input => {
+      const apply = () => {
+        const { table, row, col, type } = input.dataset;
+        const parsed = SchemaParser.parseColumnValue(input.value, type);
+        input.classList.toggle("has-error", !parsed.valid);
+        input.title = parsed.valid ? "" : parsed.error || "Invalid value";
+        const target = tc.input_data[table]?.[Number(row)];
+        if (target) target[col] = parsed.valid ? parsed.value : input.value;
+        return parsed;
+      };
+      input.addEventListener("input", apply);
+      input.addEventListener("blur", () => {
+        const parsed = apply();
+        if (parsed.valid && parsed.formatted !== undefined && input.value.trim() !== "") {
+          input.value = parsed.formatted === "NULL" ? "" : parsed.formatted;
+        }
+      });
+    });
+
+    el("btn-tc-save-edit")?.addEventListener("click", async () => {
+      const save = el("btn-tc-save-edit");
+      let data = tc.input_data;
+      if (state.testcaseEditMode === "json") {
+        try {
+          data = JSON.parse(el("tc-json-editor").value);
+        } catch (err) {
+          return showToast(`Invalid JSON: ${err.message}`, "error");
+        }
+      }
+
+      const check = SchemaParser.validateAllTables(data, tables());
+      if (!check.valid) {
+        const first = check.errors[0];
+        showToast(describe(first), "error");
+        const bad = document.querySelector(`.tc-cell-input[data-table="${first.table}"][data-row="${first.row}"][data-col="${first.col}"]`);
+        bad?.classList.add("has-error");
+        bad?.focus();
+        return;
+      }
+
+      tc.input_data = check.normalizedData;
+      tc.is_edited = true;
+      if (save) {
+        save.disabled = true;
+        save.textContent = "Calculating…";
+      }
+      try {
+        const derived = await Engine.deriveExpectedOutput(state.currentQuestion.slug, tc.input_data);
+        if (derived.success) tc.expected_output = derived.expected_output;
+        state.editingTestCaseIndex = null;
+        redraw();
+        showToast("Test case saved");
+      } catch (err) {
+        console.error("Could not derive expected output:", err);
+        showToast(`Could not calculate the expected output: ${err.message}`, "error");
+        if (save) {
+          save.disabled = false;
+          save.textContent = "Save case";
+        }
+      }
+    });
+  },
+
+  async deleteCustomCase(idx) {
+    const cases = state.currentQuestion?.test_cases;
+    if (!cases?.[idx]) return;
+    const ok = await confirmDialog({ title: "Delete this test case?", body: "Only your custom case is removed.", confirmLabel: "Delete", tone: "danger" });
+    if (!ok) return;
+    cases.splice(idx, 1);
+    state.editingTestCaseIndex = null;
+    TestcaseComponent.renderTestcasePanel(idx - 1);
+  },
+
+  resetTestCaseToDefault(idx) {
+    const original = state.currentQuestion?.original_test_cases?.[idx];
+    if (!original) return;
+    Object.assign(state.currentQuestion.test_cases[idx], {
+      input_data: clone(original.input_data),
+      expected_output: clone(original.expected_output),
+      is_edited: false
+    });
+    state.editingTestCaseIndex = null;
+    TestcaseComponent.renderTestcasePanel(idx);
+    showToast(`Case ${idx + 1} restored`);
   },
 
   async addNewCustomCase() {
-    if (!state.currentQuestion) return;
-    const cases = state.currentQuestion.test_cases = state.currentQuestion.test_cases || [];
-    const customCount = cases.filter(c => c.category === "custom").length + 1;
-    const sample = JSON.parse(JSON.stringify(state.currentQuestion.sample_data || {}));
-    const customCase = {
+    const q = state.currentQuestion;
+    if (!q) return;
+    const cases = casesOfQuestion();
+    const number = cases.filter(c => c.category === "custom").length + 1;
+    const sample = clone(q.sample_data || {});
+    const custom = {
       test_case_id: `custom_${Date.now()}`,
       category: "custom",
-      description: `Custom Case ${customCount}`,
+      description: `Custom ${number}`,
       input_data: sample,
       expected_output: [],
       is_edited: true
     };
-    cases.push(customCase);
-    const newIdx = cases.length - 1;
-    state.editingTestCaseIndex = newIdx;
-    TestcaseComponent.renderTestcasePanel(newIdx);
+    if (q.test_cases) q.test_cases.push(custom);
+    else q.test_cases = [custom];
+    const idx = q.test_cases.length - 1;
+    state.editingTestCaseIndex = idx;
+    TestcaseComponent.renderTestcasePanel(idx);
 
     try {
-      const d = await Engine.deriveExpectedOutput(state.currentQuestion.slug, sample);
-      if (d.success) {
-        customCase.expected_output = d.expected_output;
-        TestcaseComponent.renderTestcasePanel(newIdx);
-      }
-    } catch (e) {
-      console.error("Derive expected failed:", e);
+      const derived = await Engine.deriveExpectedOutput(q.slug, sample);
+      if (derived.success) custom.expected_output = derived.expected_output;
+    } catch (err) {
+      console.warn("Could not derive expected output:", err);
     }
-    showToast(`Added Custom Case ${customCount}`);
   },
 
   resetConsole() {
     state.testResults = null;
     state.activeTestCaseIndex = 0;
-    const bracketIcon = el("testcase-bracket-icon");
-    if (bracketIcon) bracketIcon.innerHTML = `<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="16 18 22 12 16 6"/><polyline points="8 6 2 12 8 18"/></svg>`;
-
-    const statusBadge = el("console-status-badge");
-    if (statusBadge) {
-      statusBadge.className = "testcase-status-badge ready";
-      statusBadge.textContent = "Ready";
-    }
-
+    state.editingTestCaseIndex = null;
+    resultIndex = 0;
+    setBodyView("result");
+    TestcaseComponent.renderIdle();
     TestcaseComponent.renderTestcasePanel(0);
   }
 };

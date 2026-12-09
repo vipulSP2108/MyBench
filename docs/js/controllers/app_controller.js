@@ -16,24 +16,45 @@ import { PaletteComponent } from "../views/components/palette.js";
 import { ContributeDialog } from "../views/components/contribute_dialog.js";
 import { CommunityPage } from "../views/pages/community_page.js";
 import { HomePage } from "../views/pages/home_page.js";
+import { ProblemsPage } from "../views/pages/problems_page.js";
 import { InsightsPage } from "../views/pages/insights_page.js";
 import { NotesPage } from "../views/pages/notes_page.js";
 import { SettingsPage } from "../views/pages/settings_page.js";
 import { FilterController } from "./filter_controller.js";
 import { PracticeController } from "./practice_controller.js";
 import { ShortcutsController } from "./shortcuts_controller.js";
+import { initDialog } from "../views/components/dialog.js";
 import { el, showToast } from "../utils.js";
+
+const PAGES = {
+  home: { title: "SQL interview practice", render: () => HomePage.render() },
+  problems: { title: "Problems", render: () => ProblemsPage.render() },
+  practice: { title: "Practice", render: () => { if (state.editor) setTimeout(() => state.editor.refresh(), 50); } },
+  insights: { title: "Progress", render: () => InsightsPage.render() },
+  notes: { title: "Library", render: () => NotesPage.renderNotesHub() },
+  community: { title: "Contribute", render: () => CommunityPage.render() },
+  settings: { title: "Settings", render: () => SettingsPage.render() }
+};
+
+/** Redraws whatever the learner is looking at after their data changes. */
+function refreshCurrentPage() {
+  if (state.currentView !== "practice") PAGES[state.currentView]?.render();
+}
 
 export const AppController = {
   async init() {
     AppController.bindEvents();
     AppController.restorePreferences();
     EditorComponent.initEditor();
+    initDialog();
     ShortcutsController.setupEventListeners();
     PaletteComponent.init();
     ContributeDialog.init();
     CommunityPage.init();
-    SettingsPage.initNav();
+    HomePage.init();
+    ProblemsPage.init();
+    NotesPage.init();
+    SettingsPage.init();
     TimerComponent.setupTimerControls();
     NavbarComponent.updateProgressUI();
     DescriptionComponent.updateNotesCountBadge();
@@ -51,8 +72,13 @@ export const AppController = {
   bindEvents() {
     state.on("switchView", (view) => AppController.switchView(view));
     state.on("navigateToQuestion", (slug) => {
-      AppController.switchView("practice");
+      // loadQuestionDetail owns the address bar, so the previous question's hash is never written back
+      AppController.switchView("practice", false);
       AppController.loadQuestionDetail(slug);
+    });
+    state.on("browseTopic", (topic) => {
+      AppController.switchView("problems");
+      ProblemsPage.showTopic(topic);
     });
     state.on("navigateQuestion", (delta) => AppController.navigateQuestion(delta));
     state.on("toggleStarCurrentQuestion", () => AppController.toggleStarCurrentQuestion());
@@ -61,21 +87,19 @@ export const AppController = {
     state.on("progressUpdated", () => {
       NavbarComponent.updateProgressUI();
       DrawerComponent.updateDrawerStats();
-      HomePage.renderHomeDashboard();
+      refreshCurrentPage();
     });
 
     state.on("notesUpdated", () => {
       DescriptionComponent.updateNotesCountBadge();
-      if (state.currentView === "notes") NotesPage.renderNotesHub();
-      HomePage.updateNotesSidebar();
+      refreshCurrentPage();
     });
 
     state.on("storageUpdated", () => {
-      SettingsPage.updateStorageUsageUI();
       NavbarComponent.updateProgressUI();
+      DescriptionComponent.updateNotesCountBadge();
       DrawerComponent.renderQuestionList();
-      HomePage.renderHomeProblemsTable();
-      HomePage.renderHomeDashboard();
+      refreshCurrentPage();
     });
 
     state.on("editorRun", () => PracticeController.handleEditorRun());
@@ -96,143 +120,42 @@ export const AppController = {
       state.selectedSort = savedSort;
     }
 
-    const sRun = el("setting-shortcut-run");
-    const sPrev = el("setting-shortcut-preview");
-    const sTags = el("setting-show-tags");
-    const sFont = el("setting-font-size");
-    const sAuto = el("setting-auto-format");
-    const sTheme = el("setting-theme");
-    const sCodeTheme = el("setting-code-theme");
-    const sPlainMode = el("setting-plain-mode");
-    const sAutoTimer = el("setting-auto-start-timer");
-    const sAutoMode = el("setting-autocomplete-mode");
-    const sAttemptTrigger = el("setting-attempt-trigger");
-
-    if (sTheme) sTheme.value = state.theme;
-    if (sCodeTheme) sCodeTheme.value = state.codeTheme;
-    if (sPlainMode) sPlainMode.checked = state.plainMode;
-    if (sAutoMode) sAutoMode.value = state.settings.autocompleteMode || "standard";
-    if (sAttemptTrigger) {
-      sAttemptTrigger.value = state.settings.attemptTrigger || "run";
-      sAttemptTrigger.addEventListener("change", (e) => {
-        state.settings.attemptTrigger = e.target.value;
-        localStorage.setItem("sqlmaster_settings", JSON.stringify(state.settings));
-        const labels = {
-          run: "On First Run (Default)",
-          submit: "On First Submit Only",
-          open: "When Question is Opened"
-        };
-        showToast(`Attempt trigger set to: ${labels[e.target.value] || e.target.value}`);
-      });
-    }
-
-    const btnResetAttempted = el("btn-reset-attempted");
-    if (btnResetAttempted) {
-      btnResetAttempted.addEventListener("click", () => {
-        state.attemptedSlugs.clear();
-        localStorage.setItem("sqlmaster_attempted", "[]");
-        NavbarComponent.updateProgressUI();
-        DrawerComponent.renderQuestionList();
-        if (state.currentQuestion) DescriptionComponent.renderQuestionDetail(state.currentQuestion);
-        HomePage.renderHomeProblemsTable();
-        showToast("Attempted questions list has been reset");
-      });
-    }
-
-    if (sAutoTimer) {
-      sAutoTimer.checked = !!state.settings.autoStartTimer;
-      sAutoTimer.addEventListener("change", (e) => {
-        state.settings.autoStartTimer = e.target.checked;
-        localStorage.setItem("sqlmaster_settings", JSON.stringify(state.settings));
-        showToast(`Auto-start Stopwatch ${e.target.checked ? "enabled" : "disabled"}`);
-      });
-    }
-    if (sRun) sRun.value = state.settings.shortcutRun;
-    if (sPrev) sPrev.value = state.settings.shortcutPreview;
-    if (sTags) sTags.checked = state.settings.showTopicTags;
-    if (sFont) sFont.value = state.settings.fontSize;
-    if (sAuto) sAuto.checked = state.settings.autoFormat;
-
     NavbarComponent.applyCodeTheme(state.codeTheme, state.plainMode);
     EditorComponent.applySettingsToEditor();
   },
 
   switchView(viewName, updateHash = true) {
+    if (!PAGES[viewName]) viewName = "home";
+    const changed = state.currentView !== viewName;
     state.currentView = viewName;
+    document.body.dataset.view = viewName;
+    Object.keys(PAGES).forEach(name => el(`view-${name}`)?.classList.toggle("active", name === viewName));
 
-    const views = [
-      { name: "practice", el: el("view-practice") },
-      { name: "home", el: el("view-home") },
-      { name: "insights", el: el("view-insights") },
-      { name: "notes", el: el("view-notes") },
-      { name: "community", el: el("view-community") },
-      { name: "settings", el: el("view-settings") }
-    ];
-
-    views.forEach(v => {
-      if (v.el) v.el.classList.toggle("active", v.name === viewName);
+    const navName = viewName === "practice" ? "problems" : viewName;
+    document.querySelectorAll(".nav-link[data-nav], .tabbar [data-nav], .icon-btn[data-nav]").forEach(btn => {
+      const active = btn.dataset.nav === navName;
+      btn.classList.toggle("active", active);
+      if (active) btn.setAttribute("aria-current", "page");
+      else btn.removeAttribute("aria-current");
     });
 
-    const isPractice = viewName === "practice";
-    document.querySelector(".app-header")?.classList.toggle("is-practice", isPractice);
     ContributeDialog.hideSolved();
     ContributeDialog.close();
-    const headerEditorNav = el("header-editor-nav");
-    const headerPracticeActions = el("header-practice-actions");
-
-    if (headerEditorNav) headerEditorNav.style.display = isPractice ? "flex" : "none";
-    if (headerPracticeActions) headerPracticeActions.style.display = isPractice ? "flex" : "none";
-
-    el("nav-btn-home")?.classList.toggle("active", viewName === "home");
-    el("nav-btn-insights")?.classList.toggle("active", viewName === "insights");
-    el("nav-btn-notes")?.classList.toggle("active", viewName === "notes");
-    el("nav-btn-community")?.classList.toggle("active", viewName === "community");
-    el("nav-btn-settings")?.classList.toggle("active", viewName === "settings");
-
     DrawerComponent.closeDrawer();
     try {
       localStorage.setItem("sqlmaster_current_view", viewName);
     } catch (e) {}
 
     if (updateHash) {
-      if (viewName === "practice" && state.currentQuestion) {
-        if (window.location.hash !== `#${state.currentQuestion.slug}`) {
-          window.location.hash = state.currentQuestion.slug;
-        }
-      } else if (viewName === "home") {
-        if (window.location.hash !== "#home" && window.location.hash !== "") {
-          window.location.hash = "home";
-        }
-      } else if (viewName === "insights") {
-        if (window.location.hash !== "#insights") window.location.hash = "insights";
-      } else if (viewName === "notes") {
-        if (window.location.hash !== "#notes") {
-          window.location.hash = "notes";
-        }
-      } else if (viewName === "community") {
-        if (window.location.hash !== "#community") window.location.hash = "community";
-      } else if (viewName === "settings") {
-        if (window.location.hash !== "#settings") {
-          window.location.hash = "settings";
-        }
-      }
+      const hash = viewName === "practice" ? (state.currentQuestion?.slug || "practice") : viewName;
+      const atRoot = viewName === "home" && !window.location.hash;
+      if (!atRoot && window.location.hash !== `#${hash}`) window.location.hash = hash;
     }
 
-    if (viewName === "practice") {
-      if (state.editor) {
-        setTimeout(() => state.editor.refresh(), 50);
-      }
-    } else if (viewName === "home") {
-      HomePage.renderHomeDashboard();
-    } else if (viewName === "insights") {
-      InsightsPage.render();
-    } else if (viewName === "notes") {
-      NotesPage.renderNotesHub();
-    } else if (viewName === "community") {
-      CommunityPage.render();
-    } else if (viewName === "settings") {
-      SettingsPage.updateStorageUsageUI();
-    }
+    const title = viewName === "practice" && state.currentQuestion ? state.currentQuestion.title : PAGES[viewName].title;
+    document.title = `${title} · MyBench`;
+    PAGES[viewName].render();
+    if (changed && viewName !== "practice") el(`view-${viewName}`)?.scrollTo(0, 0);
   },
 
   async loadQuestions() {
@@ -256,14 +179,16 @@ export const AppController = {
       if (cached) {
         try {
           data = JSON.parse(cached);
-          showToast("Loaded 100 questions from local offline cache");
+          showToast(`Offline: loaded ${data.length} questions from this browser`);
         } catch (e) {}
       }
     }
 
     if (!data || !Array.isArray(data) || data.length === 0) {
       console.error("Failed to load questions from network or cache");
-      showToast("Failed to load questions. Please check connection.");
+      document.querySelector(".views-wrapper")?.insertAdjacentHTML("afterbegin",
+        `<div class="load-error" role="alert">The question bank could not be loaded. Check your connection.
+          <button type="button" class="btn-sm btn-secondary" onclick="location.reload()">Retry</button></div>`);
       return;
     }
 
@@ -271,30 +196,6 @@ export const AppController = {
 
     const countBadge = el("question-count-badge");
     if (countBadge) countBadge.textContent = data.length;
-
-    const companySelect = el("company-select");
-    if (companySelect) {
-      companySelect.innerHTML = `<option value="all">All Companies</option>`;
-      const companies = Array.from(new Set(data.map(q => q.company).filter(Boolean))).sort();
-      companies.forEach(c => {
-        const opt = document.createElement("option");
-        opt.value = c;
-        opt.textContent = c;
-        companySelect.appendChild(opt);
-      });
-    }
-
-    const homeCompanySelect = el("home-sheet-company-select");
-    if (homeCompanySelect) {
-      homeCompanySelect.innerHTML = `<option value="all">Company: All</option>`;
-      const companies = Array.from(new Set(data.map(q => q.company).filter(Boolean))).sort();
-      companies.forEach(c => {
-        const opt = document.createElement("option");
-        opt.value = c;
-        opt.textContent = c;
-        homeCompanySelect.appendChild(opt);
-      });
-    }
 
     FilterController.loadSavedAdvRules();
     FilterController.applyAdvRulesMinimizedState(state.advRulesMinimized);
@@ -314,50 +215,23 @@ export const AppController = {
   },
 
   handleHashNavigation() {
-    const rawHash = (window.location.hash || "").replace(/^#/, "").trim();
-    if (!rawHash || rawHash === "home") {
-      AppController.switchView("home", false);
+    const hash = (window.location.hash || "").replace(/^#/, "").trim();
+    if (!hash || (hash !== "practice" && PAGES[hash])) {
+      AppController.switchView(hash || "home", false);
       return;
     }
-    if (rawHash === "insights") {
-      AppController.switchView("insights", false);
-      return;
-    }
-    if (rawHash === "notes") {
-      AppController.switchView("notes", false);
-      return;
-    }
-    if (rawHash === "community") {
-      AppController.switchView("community", false);
-      return;
-    }
-    if (rawHash === "settings") {
-      AppController.switchView("settings", false);
-      return;
-    }
-    if (rawHash === "practice") {
-      const savedSlug = localStorage.getItem("sqlmaster_current_slug");
-      const target = (savedSlug && state.questions.find(item => item.slug === savedSlug)) || 
-                     state.currentQuestion || 
-                     state.questions[0];
-      if (target) {
-        AppController.switchView("practice", false);
-        if (!state.currentQuestion || state.currentQuestion.slug !== target.slug) {
-          AppController.loadQuestionDetail(target.slug, true);
-        }
-      } else {
-        AppController.switchView("home", false);
-      }
-      return;
-    }
+    if (hash === "main") return; // skip link
 
-    const q = state.questions.find(item => item.slug === rawHash);
-    if (q) {
-      AppController.switchView("practice", false);
-      AppController.loadQuestionDetail(q.slug, false);
-    } else {
+    const slug = hash === "practice" ? localStorage.getItem("sqlmaster_current_slug") : hash;
+    const target = state.questions.find(q => q.slug === slug) ||
+      (hash === "practice" ? state.currentQuestion || state.questions[0] : null);
+    if (!target) {
       AppController.switchView("home", false);
+      return;
     }
+    AppController.switchView("practice", false);
+    // Coming back to the open question keeps its results and scroll position
+    if (state.currentQuestion?.slug !== target.slug) AppController.loadQuestionDetail(target.slug, hash === "practice");
   },
 
   async loadQuestionDetail(slug, updateHash = true) {
@@ -462,6 +336,8 @@ export const AppController = {
 
       DescriptionComponent.loadPersonalNote(q.slug);
       TestcaseComponent.resetConsole();
+      PracticeController.setMobilePane("problem");
+      document.title = `${q.title} · MyBench`;
 
       if (state.settings.autoStartTimer) {
         TimerComponent.startTimer();
@@ -503,15 +379,15 @@ export const AppController = {
 
     if (isStarred) {
       state.starredSlugs.delete(slug);
-      showToast("Removed from Starred");
+      showToast("Removed from saved");
     } else {
       state.starredSlugs.add(slug);
-      showToast("Added to Starred");
+      showToast("Saved to your library");
     }
 
     localStorage.setItem("sqlmaster_starred", JSON.stringify(Array.from(state.starredSlugs)));
     DescriptionComponent.renderQuestionDetail(state.currentQuestion);
     DrawerComponent.renderQuestionList();
-    HomePage.updateStarredSidebar();
+
   }
 };

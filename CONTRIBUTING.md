@@ -91,6 +91,8 @@ python3 scripts/build_html.py
 cp -R web/static/. docs/
 ```
 
+Contributor names and question history shown on the site come from `git log`. The deploy workflow regenerates them, so you don't need to; to preview them locally run `python3 scripts/export_community.py`.
+
 ---
 
 ## 📥 Submitting a Pull Request (PR)

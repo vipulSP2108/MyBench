@@ -1,121 +1,126 @@
-  <!-- Top Navigation Bar (SQLMaster App Header) -->
+  <!-- App header -->
   <header class="app-header">
-    <div class="header-left">
-      <div class="brand" id="nav-logo" title="Go to Dashboard" role="button" tabindex="0">
-        <span class="brand-icon">
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="rgba(245, 158, 11, 0.25)" stroke="#f59e0b" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m13 2-2 10h7l-9 10 2-10H4z"/></svg>
-        </span>
-        <span class="brand-text">My<strong>Bench</strong></span>
-      </div>
+    <button type="button" class="brand" id="nav-logo" data-nav="home" aria-label="MyBench home">
+      <svg class="brand-mark" viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="2" width="20" height="20" rx="5" fill="currentColor"/><path d="M6 9h12M6 14h12M11 9v9" style="stroke: var(--on-accent)" stroke-width="1.6" fill="none" stroke-linecap="round" opacity=".55"/><rect x="12.4" y="10.2" width="5.6" height="2.6" rx=".6" style="fill: var(--on-accent)"/></svg>
+      <span class="brand-name">MyBench</span>
+    </button>
 
-      <!-- Practice Editor Navigation (Only visible on Practice View) -->
-      <div class="header-editor-nav" id="header-editor-nav" style="display: none;">
-        <div class="header-divider"></div>
-        <button id="btn-toggle-problem-list" class="btn-problem-list" title="Open Question Bank (Alt + Q)">
-          <span class="list-icon">
-            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><line x1="3" y1="6" x2="3.01" y2="6"/><line x1="3" y1="12" x2="3.01" y2="12"/><line x1="3" y1="18" x2="3.01" y2="18"/></svg>
-          </span>
-          <span>Problem List</span>
-        </button>
-
-        <div class="header-nav-arrows">
-          <button id="btn-prev-q" class="header-arrow-btn" title="Previous Question (Alt + [)">
-            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"/></svg>
-          </button>
-          <button id="btn-next-q" class="header-arrow-btn" title="Next Question (Alt + ])">
-            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg>
-          </button>
-          <button id="btn-random-q" class="header-icon-btn" title="Pick Random Question">
-            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="16 3 21 3 21 8"/><line x1="4" y1="20" x2="21" y2="3"/><polyline points="21 16 21 21 16 21"/><line x1="15" y1="15" x2="21" y2="21"/><line x1="4" y1="4" x2="9" y2="9"/></svg>
-          </button>
-        </div>
-      </div>
-    </div>
-
-    <!-- Center Run / Submit Controls (Only visible on Practice View) -->
-    <div class="header-center" id="header-practice-actions" style="display: none;">
-      <button id="btn-quick-run" class="btn-run-top" title="Run (Cmd + ')">
-        <span class="play-icon">
-          <svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor"><polygon points="5 3 19 12 5 21 5 3"/></svg>
-        </span>
-        <span>Run</span>
-        <kbd class="btn-kbd" data-mod="'" aria-hidden="true"></kbd>
-      </button>
-
-      <button id="btn-submit" class="btn-submit-top" title="Submit & Validate All Test Cases (Cmd + Enter)">
-        <span id="btn-submit-spinner" class="spinner" style="display: none;"></span>
-        <span>Submit</span>
-        <kbd class="btn-kbd" data-mod="↵" aria-hidden="true"></kbd>
-      </button>
-    </div>
-
-    <!-- Right Controls -->
-    <div class="header-right">
-      <button type="button" id="nav-btn-search" class="header-search" title="Search questions, pages and actions" aria-label="Search">
-        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
-        <span>Search</span>
-        <kbd class="kbd-hint" id="nav-search-kbd">Ctrl K</kbd>
-      </button>
-      <button id="nav-btn-home" class="header-link-btn active" title="Home Dashboard">
-        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m3 9 9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
+    <nav class="main-nav" aria-label="Main">
+      <button type="button" class="nav-link" data-nav="home" title="Home">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3 10 9-7 9 7v10a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg>
         <span>Home</span>
       </button>
-      <button id="nav-btn-insights" class="header-link-btn" title="Progress Insights">
-        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg>
-        <span>Insights</span>
+      <button type="button" class="nav-link" data-nav="problems" title="Problems">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 10h18M9 10v10"/></svg>
+        <span>Problems</span>
       </button>
-      <button id="nav-btn-notes" class="header-link-btn" title="My Notes">
-        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>
-        <span>Notes</span>
-        <span id="notes-badge-count" class="badge-count" style="display: none;">0</span>
+      <button type="button" class="nav-link" data-nav="insights" title="Progress">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 21V11M12 21V4M19 21v-7"/></svg>
+        <span>Progress</span>
       </button>
-
-      <button id="nav-btn-community" class="header-link-btn" title="Community & Contribute">
-        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
-        <span>Community</span>
+      <button type="button" class="nav-link" data-nav="notes" title="Library">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 21l-7-4.5L5 21V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"/></svg>
+        <span>Library</span>
+        <span class="nav-count" id="notes-badge-count" hidden>0</span>
       </button>
-
-      <div class="streak-pill" id="header-progress-pill" title="0 of 100 Questions Solved - Click to view Dashboard">
-        <span class="streak-flame">
-          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
-        </span>
-        <span id="solved-stats-text">0 / 100</span>
-      </div>
-
-      <button id="btn-shortcuts-toggle" class="header-icon-btn" title="Keyboard Shortcuts (?)">
-        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+      <button type="button" class="nav-link" data-nav="community" title="Contribute">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="6" cy="5" r="2.5"/><circle cx="6" cy="19" r="2.5"/><circle cx="18" cy="9" r="2.5"/><path d="M6 7.5v9M18 11.5c0 3.5-5 3.5-11 5.5"/></svg>
+        <span>Contribute</span>
       </button>
+    </nav>
 
-      <div class="header-theme-wrap" id="header-theme-wrap">
-        <button id="btn-theme-toggle" class="header-icon-btn" title="Toggle Light / Dark Mode (Click to toggle, hover for modes)">
-          <span id="theme-toggle-icon">
-            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg>
-          </span>
-        </button>
-        <div id="header-theme-menu" class="header-theme-dropdown" style="display: none;">
-          <div class="theme-dropdown-header">Application Theme</div>
-          <button class="header-theme-option" data-theme-val="light" data-code-val="light-syntax">
-            <span class="theme-bullet" style="background: #ffffff; border: 1px solid #cbd5e1;"></span>
-            <span class="theme-opt-text">Clean Light Mode</span>
-          </button>
-          <button class="header-theme-option" data-theme-val="dark" data-code-val="light-syntax">
-            <span class="theme-bullet" style="background: #1a1a1a; border: 1px solid #2cbb5d;"></span>
-            <span class="theme-opt-text">Dark (Charcoal & Green)</span>
-          </button>
-          <button class="header-theme-option" data-theme-val="dark" data-code-val="green-syntax">
-            <span class="theme-bullet" style="background: #090e17; border: 1px solid #38bdf8;"></span>
-            <span class="theme-opt-text">Dark (Midnight Navy)</span>
-          </button>
-          <button class="header-theme-option" data-theme-val="dark" data-code-val="dark-syntax">
-            <span class="theme-bullet" style="background: #282a36; border: 1px solid #bd93f9;"></span>
-            <span class="theme-opt-text">Dark (Classic Purple)</span>
-          </button>
-        </div>
-      </div>
-
-      <button id="nav-btn-settings" class="header-icon-btn" title="Settings & Shortcuts">
-        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/><circle cx="12" cy="12" r="3"/></svg>
+    <!-- Question navigation (practice view only) -->
+    <div class="practice-nav" id="header-editor-nav">
+      <button type="button" id="btn-toggle-problem-list" class="icon-btn" title="Question list (Alt + Q)" aria-label="Question list">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/></svg>
+      </button>
+      <button type="button" id="btn-prev-q" class="icon-btn" title="Previous question (Alt + [)" aria-label="Previous question">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"/></svg>
+      </button>
+      <span class="q-position" id="bottom-q-counter">1 / 100</span>
+      <button type="button" id="btn-next-q" class="icon-btn" title="Next question (Alt + ])" aria-label="Next question">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6"/></svg>
+      </button>
+      <button type="button" id="btn-random-q" class="icon-btn" title="Random question" aria-label="Random question">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 3h5v5M4 20 21 3M21 16v5h-5M15 15l6 6M4 4l5 5"/></svg>
       </button>
     </div>
+
+    <div class="header-spacer"></div>
+
+    <!-- Practice stopwatch / countdown -->
+    <div class="timer-slot" id="timer-widget-wrap">
+      <button type="button" id="btn-timer-trigger" class="icon-btn timer-trigger" title="Stopwatch and timer" aria-label="Stopwatch and timer">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2 2M5 3 2 6M22 6l-3-3M12 2v3"/></svg>
+        <span id="timer-trigger-badge" class="timer-running-dot" style="display: none;"></span>
+      </button>
+      <div id="timer-active-bar" class="timer-bar" style="display: none;">
+        <button type="button" id="btn-timer-toggle-run" class="icon-btn" title="Pause or resume" aria-label="Pause or resume">
+          <svg id="timer-icon-pause" width="11" height="11" viewBox="0 0 24 24" fill="currentColor"><path d="M6 4h4v16H6zM14 4h4v16h-4z"/></svg>
+          <svg id="timer-icon-play" width="11" height="11" viewBox="0 0 24 24" fill="currentColor" style="display: none;"><path d="m5 3 14 9-14 9z"/></svg>
+        </button>
+        <span id="timer-digits-display" class="timer-digits">00:00:00</span>
+        <button type="button" id="btn-timer-reset-bar" class="icon-btn" title="Reset" aria-label="Reset timer">
+          <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M1 4v6h6M3.5 15a9 9 0 1 0 2.1-9.4L1 10"/></svg>
+        </button>
+        <button type="button" id="btn-timer-collapse-bar" class="icon-btn" title="Hide" aria-label="Hide timer">
+          <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"/></svg>
+        </button>
+      </div>
+      <div id="timer-popover" class="timer-popover" style="display: none;">
+        <div class="timer-modes">
+          <div id="popover-tile-stopwatch" class="timer-mode active" data-mode="stopwatch" role="button" tabindex="0">Stopwatch</div>
+          <div id="popover-tile-timer" class="timer-mode" data-mode="timer" role="button" tabindex="0">
+            <span>Countdown</span>
+            <span class="timer-inputs">
+              <input type="number" id="timer-input-hr" min="0" max="23" value="0" aria-label="Hours"> h
+              <input type="number" id="timer-input-min" min="0" max="59" value="30" aria-label="Minutes"> m
+            </span>
+          </div>
+        </div>
+        <button type="button" id="btn-timer-popover-action" class="btn-md btn-primary">Start Stopwatch</button>
+      </div>
+    </div>
+
+    <button type="button" id="nav-btn-search" class="header-search" title="Search questions, pages and actions" aria-label="Search">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+      <span>Search</span>
+      <kbd class="kbd" id="nav-search-kbd">Ctrl K</kbd>
+    </button>
+
+    <button type="button" class="progress-pill" id="header-progress-pill" data-nav="insights" title="Your progress">
+      <span class="progress-ring" aria-hidden="true"></span>
+      <span id="solved-stats-text">0 / 100</span>
+    </button>
+
+    <button type="button" id="btn-shortcuts-toggle" class="icon-btn" title="Keyboard shortcuts (?)" aria-label="Keyboard shortcuts">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="5" width="20" height="14" rx="2"/><path d="M6 9h.01M10 9h.01M14 9h.01M18 9h.01M6 12h.01M10 12h.01M14 12h.01M18 12h.01M8 16h8"/></svg>
+    </button>
+
+    <div class="header-menu-wrap" id="header-theme-wrap">
+      <button type="button" id="btn-theme-toggle" class="icon-btn" title="Theme" aria-label="Choose theme" aria-haspopup="true" aria-expanded="false">
+        <span id="theme-toggle-icon"></span>
+      </button>
+      <div id="header-theme-menu" class="menu" hidden>
+        <div class="menu-label eyebrow">Theme</div>
+        <button type="button" class="menu-item header-theme-option" data-theme-val="light" data-code-val="light-syntax">
+          <span class="swatch" style="background: linear-gradient(120deg, #ffffff 60%, #3445cf 60%);"></span><span class="theme-opt-text">Paper</span>
+        </button>
+        <button type="button" class="menu-item header-theme-option" data-theme-val="dark" data-code-val="light-syntax">
+          <span class="swatch" style="background: linear-gradient(120deg, #181a19 60%, #46c98b 60%);"></span><span class="theme-opt-text">Charcoal</span>
+        </button>
+        <button type="button" class="menu-item header-theme-option" data-theme-val="dark" data-code-val="green-syntax">
+          <span class="swatch" style="background: linear-gradient(120deg, #101725 60%, #52bdf2 60%);"></span><span class="theme-opt-text">Midnight</span>
+        </button>
+        <button type="button" class="menu-item header-theme-option" data-theme-val="dark" data-code-val="dark-syntax">
+          <span class="swatch" style="background: linear-gradient(120deg, #1d1f29 60%, #b69cfb 60%);"></span><span class="theme-opt-text">Violet</span>
+        </button>
+      </div>
+    </div>
+
+    <button type="button" class="icon-btn" data-nav="settings" title="Settings" aria-label="Settings">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/></svg>
+    </button>
   </header>
+  <span id="main" tabindex="-1"></span>
 

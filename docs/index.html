@@ -2,1869 +2,1167 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
   <title>MyBench — Open-Source SQL Practice</title>
   <meta name="description" content="Practice MySQL 8.0 interview questions in your browser and help improve the open-source question bank.">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Crect x='2' y='2' width='20' height='20' rx='5' fill='%233445cf'/%3E%3Cpath d='M6 9h12M6 14h12M11 9v9' stroke='%23fff' stroke-width='1.6' fill='none' stroke-linecap='round' opacity='.55'/%3E%3Crect x='12.4' y='10.2' width='5.6' height='2.6' rx='.6' fill='%23fff'/%3E%3C/svg%3E">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
-  <!-- CodeMirror for high-end SQL code editor experience -->
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+  <!-- CodeMirror powers the SQL editor -->
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/codemirror.min.css">
-  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/addon/hint/show-hint.min.css">
-  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/theme/dracula.min.css">
-  <link rel="stylesheet" href="style.css?v=5.0">
+  <link rel="stylesheet" href="style.css?v=8.0">
 </head>
-<body>
-  <!-- Top Navigation Bar (SQLMaster App Header) -->
+<body data-view="home">
+  <!-- Apply the saved theme before first paint -->
+  <script>
+    try {
+      var t = localStorage.getItem("sqlmaster_theme") || "light";
+      var c = localStorage.getItem("sqlmaster_code_theme") || "light-syntax";
+      [document.documentElement, document.body].forEach(function (n) { n.dataset.theme = t; n.dataset.codeTheme = c; });
+    } catch (e) {}
+  </script>
+  <a class="skip-link" href="#main">Skip to content</a>
+  <!-- App header -->
   <header class="app-header">
-    <div class="header-left">
-      <div class="brand" id="nav-logo" title="Go to Dashboard" role="button" tabindex="0">
-        <span class="brand-icon">
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="rgba(245, 158, 11, 0.25)" stroke="#f59e0b" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m13 2-2 10h7l-9 10 2-10H4z"/></svg>
-        </span>
-        <span class="brand-text">My<strong>Bench</strong></span>
-      </div>
+    <button type="button" class="brand" id="nav-logo" data-nav="home" aria-label="MyBench home">
+      <svg class="brand-mark" viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="2" width="20" height="20" rx="5" fill="currentColor"/><path d="M6 9h12M6 14h12M11 9v9" style="stroke: var(--on-accent)" stroke-width="1.6" fill="none" stroke-linecap="round" opacity=".55"/><rect x="12.4" y="10.2" width="5.6" height="2.6" rx=".6" style="fill: var(--on-accent)"/></svg>
+      <span class="brand-name">MyBench</span>
+    </button>
 
-      <!-- Practice Editor Navigation (Only visible on Practice View) -->
-      <div class="header-editor-nav" id="header-editor-nav" style="display: none;">
-        <div class="header-divider"></div>
-        <button id="btn-toggle-problem-list" class="btn-problem-list" title="Open Question Bank (Alt + Q)">
-          <span class="list-icon">
-            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><line x1="3" y1="6" x2="3.01" y2="6"/><line x1="3" y1="12" x2="3.01" y2="12"/><line x1="3" y1="18" x2="3.01" y2="18"/></svg>
-          </span>
-          <span>Problem List</span>
-        </button>
-
-        <div class="header-nav-arrows">
-          <button id="btn-prev-q" class="header-arrow-btn" title="Previous Question (Alt + [)">
-            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"/></svg>
-          </button>
-          <button id="btn-next-q" class="header-arrow-btn" title="Next Question (Alt + ])">
-            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg>
-          </button>
-          <button id="btn-random-q" class="header-icon-btn" title="Pick Random Question">
-            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="16 3 21 3 21 8"/><line x1="4" y1="20" x2="21" y2="3"/><polyline points="21 16 21 21 16 21"/><line x1="15" y1="15" x2="21" y2="21"/><line x1="4" y1="4" x2="9" y2="9"/></svg>
-          </button>
-        </div>
-      </div>
-    </div>
-
-    <!-- Center Run / Submit Controls (Only visible on Practice View) -->
-    <div class="header-center" id="header-practice-actions" style="display: none;">
-      <button id="btn-quick-run" class="btn-run-top" title="Run (Cmd + ')">
-        <span class="play-icon">
-          <svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor"><polygon points="5 3 19 12 5 21 5 3"/></svg>
-        </span>
-        <span>Run</span>
-        <kbd class="btn-kbd" data-mod="'" aria-hidden="true"></kbd>
-      </button>
-
-      <button id="btn-submit" class="btn-submit-top" title="Submit & Validate All Test Cases (Cmd + Enter)">
-        <span id="btn-submit-spinner" class="spinner" style="display: none;"></span>
-        <span>Submit</span>
-        <kbd class="btn-kbd" data-mod="↵" aria-hidden="true"></kbd>
-      </button>
-    </div>
-
-    <!-- Right Controls -->
-    <div class="header-right">
-      <button type="button" id="nav-btn-search" class="header-search" title="Search questions, pages and actions" aria-label="Search">
-        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
-        <span>Search</span>
-        <kbd class="kbd-hint" id="nav-search-kbd">Ctrl K</kbd>
-      </button>
-      <button id="nav-btn-home" class="header-link-btn active" title="Home Dashboard">
-        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m3 9 9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
+    <nav class="main-nav" aria-label="Main">
+      <button type="button" class="nav-link" data-nav="home" title="Home">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3 10 9-7 9 7v10a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg>
         <span>Home</span>
       </button>
-      <button id="nav-btn-insights" class="header-link-btn" title="Progress Insights">
-        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg>
-        <span>Insights</span>
+      <button type="button" class="nav-link" data-nav="problems" title="Problems">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 10h18M9 10v10"/></svg>
+        <span>Problems</span>
       </button>
-      <button id="nav-btn-notes" class="header-link-btn" title="My Notes">
-        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>
-        <span>Notes</span>
-        <span id="notes-badge-count" class="badge-count" style="display: none;">0</span>
+      <button type="button" class="nav-link" data-nav="insights" title="Progress">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 21V11M12 21V4M19 21v-7"/></svg>
+        <span>Progress</span>
       </button>
-
-      <button id="nav-btn-community" class="header-link-btn" title="Community & Contribute">
-        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
-        <span>Community</span>
+      <button type="button" class="nav-link" data-nav="notes" title="Library">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 21l-7-4.5L5 21V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"/></svg>
+        <span>Library</span>
+        <span class="nav-count" id="notes-badge-count" hidden>0</span>
       </button>
-
-      <div class="streak-pill" id="header-progress-pill" title="0 of 100 Questions Solved - Click to view Dashboard">
-        <span class="streak-flame">
-          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
-        </span>
-        <span id="solved-stats-text">0 / 100</span>
-      </div>
-
-      <button id="btn-shortcuts-toggle" class="header-icon-btn" title="Keyboard Shortcuts (?)">
-        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+      <button type="button" class="nav-link" data-nav="community" title="Contribute">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="6" cy="5" r="2.5"/><circle cx="6" cy="19" r="2.5"/><circle cx="18" cy="9" r="2.5"/><path d="M6 7.5v9M18 11.5c0 3.5-5 3.5-11 5.5"/></svg>
+        <span>Contribute</span>
       </button>
+    </nav>
 
-      <div class="header-theme-wrap" id="header-theme-wrap">
-        <button id="btn-theme-toggle" class="header-icon-btn" title="Toggle Light / Dark Mode (Click to toggle, hover for modes)">
-          <span id="theme-toggle-icon">
-            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg>
-          </span>
-        </button>
-        <div id="header-theme-menu" class="header-theme-dropdown" style="display: none;">
-          <div class="theme-dropdown-header">Application Theme</div>
-          <button class="header-theme-option" data-theme-val="light" data-code-val="light-syntax">
-            <span class="theme-bullet" style="background: #ffffff; border: 1px solid #cbd5e1;"></span>
-            <span class="theme-opt-text">Clean Light Mode</span>
-          </button>
-          <button class="header-theme-option" data-theme-val="dark" data-code-val="light-syntax">
-            <span class="theme-bullet" style="background: #1a1a1a; border: 1px solid #2cbb5d;"></span>
-            <span class="theme-opt-text">Dark (Charcoal & Green)</span>
-          </button>
-          <button class="header-theme-option" data-theme-val="dark" data-code-val="green-syntax">
-            <span class="theme-bullet" style="background: #090e17; border: 1px solid #38bdf8;"></span>
-            <span class="theme-opt-text">Dark (Midnight Navy)</span>
-          </button>
-          <button class="header-theme-option" data-theme-val="dark" data-code-val="dark-syntax">
-            <span class="theme-bullet" style="background: #282a36; border: 1px solid #bd93f9;"></span>
-            <span class="theme-opt-text">Dark (Classic Purple)</span>
-          </button>
-        </div>
-      </div>
-
-      <button id="nav-btn-settings" class="header-icon-btn" title="Settings & Shortcuts">
-        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/><circle cx="12" cy="12" r="3"/></svg>
+    <!-- Question navigation (practice view only) -->
+    <div class="practice-nav" id="header-editor-nav">
+      <button type="button" id="btn-toggle-problem-list" class="icon-btn" title="Question list (Alt + Q)" aria-label="Question list">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/></svg>
+      </button>
+      <button type="button" id="btn-prev-q" class="icon-btn" title="Previous question (Alt + [)" aria-label="Previous question">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"/></svg>
+      </button>
+      <span class="q-position" id="bottom-q-counter">1 / 100</span>
+      <button type="button" id="btn-next-q" class="icon-btn" title="Next question (Alt + ])" aria-label="Next question">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6"/></svg>
+      </button>
+      <button type="button" id="btn-random-q" class="icon-btn" title="Random question" aria-label="Random question">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 3h5v5M4 20 21 3M21 16v5h-5M15 15l6 6M4 4l5 5"/></svg>
       </button>
     </div>
-  </header>
 
-  <!-- Problem List Slide-out Drawer / Overlay -->
+    <div class="header-spacer"></div>
+
+    <!-- Practice stopwatch / countdown -->
+    <div class="timer-slot" id="timer-widget-wrap">
+      <button type="button" id="btn-timer-trigger" class="icon-btn timer-trigger" title="Stopwatch and timer" aria-label="Stopwatch and timer">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2 2M5 3 2 6M22 6l-3-3M12 2v3"/></svg>
+        <span id="timer-trigger-badge" class="timer-running-dot" style="display: none;"></span>
+      </button>
+      <div id="timer-active-bar" class="timer-bar" style="display: none;">
+        <button type="button" id="btn-timer-toggle-run" class="icon-btn" title="Pause or resume" aria-label="Pause or resume">
+          <svg id="timer-icon-pause" width="11" height="11" viewBox="0 0 24 24" fill="currentColor"><path d="M6 4h4v16H6zM14 4h4v16h-4z"/></svg>
+          <svg id="timer-icon-play" width="11" height="11" viewBox="0 0 24 24" fill="currentColor" style="display: none;"><path d="m5 3 14 9-14 9z"/></svg>
+        </button>
+        <span id="timer-digits-display" class="timer-digits">00:00:00</span>
+        <button type="button" id="btn-timer-reset-bar" class="icon-btn" title="Reset" aria-label="Reset timer">
+          <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M1 4v6h6M3.5 15a9 9 0 1 0 2.1-9.4L1 10"/></svg>
+        </button>
+        <button type="button" id="btn-timer-collapse-bar" class="icon-btn" title="Hide" aria-label="Hide timer">
+          <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"/></svg>
+        </button>
+      </div>
+      <div id="timer-popover" class="timer-popover" style="display: none;">
+        <div class="timer-modes">
+          <div id="popover-tile-stopwatch" class="timer-mode active" data-mode="stopwatch" role="button" tabindex="0">Stopwatch</div>
+          <div id="popover-tile-timer" class="timer-mode" data-mode="timer" role="button" tabindex="0">
+            <span>Countdown</span>
+            <span class="timer-inputs">
+              <input type="number" id="timer-input-hr" min="0" max="23" value="0" aria-label="Hours"> h
+              <input type="number" id="timer-input-min" min="0" max="59" value="30" aria-label="Minutes"> m
+            </span>
+          </div>
+        </div>
+        <button type="button" id="btn-timer-popover-action" class="btn-md btn-primary">Start Stopwatch</button>
+      </div>
+    </div>
+
+    <button type="button" id="nav-btn-search" class="header-search" title="Search questions, pages and actions" aria-label="Search">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+      <span>Search</span>
+      <kbd class="kbd" id="nav-search-kbd">Ctrl K</kbd>
+    </button>
+
+    <button type="button" class="progress-pill" id="header-progress-pill" data-nav="insights" title="Your progress">
+      <span class="progress-ring" aria-hidden="true"></span>
+      <span id="solved-stats-text">0 / 100</span>
+    </button>
+
+    <button type="button" id="btn-shortcuts-toggle" class="icon-btn" title="Keyboard shortcuts (?)" aria-label="Keyboard shortcuts">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="5" width="20" height="14" rx="2"/><path d="M6 9h.01M10 9h.01M14 9h.01M18 9h.01M6 12h.01M10 12h.01M14 12h.01M18 12h.01M8 16h8"/></svg>
+    </button>
+
+    <div class="header-menu-wrap" id="header-theme-wrap">
+      <button type="button" id="btn-theme-toggle" class="icon-btn" title="Theme" aria-label="Choose theme" aria-haspopup="true" aria-expanded="false">
+        <span id="theme-toggle-icon"></span>
+      </button>
+      <div id="header-theme-menu" class="menu" hidden>
+        <div class="menu-label eyebrow">Theme</div>
+        <button type="button" class="menu-item header-theme-option" data-theme-val="light" data-code-val="light-syntax">
+          <span class="swatch" style="background: linear-gradient(120deg, #ffffff 60%, #3445cf 60%);"></span><span class="theme-opt-text">Paper</span>
+        </button>
+        <button type="button" class="menu-item header-theme-option" data-theme-val="dark" data-code-val="light-syntax">
+          <span class="swatch" style="background: linear-gradient(120deg, #181a19 60%, #46c98b 60%);"></span><span class="theme-opt-text">Charcoal</span>
+        </button>
+        <button type="button" class="menu-item header-theme-option" data-theme-val="dark" data-code-val="green-syntax">
+          <span class="swatch" style="background: linear-gradient(120deg, #101725 60%, #52bdf2 60%);"></span><span class="theme-opt-text">Midnight</span>
+        </button>
+        <button type="button" class="menu-item header-theme-option" data-theme-val="dark" data-code-val="dark-syntax">
+          <span class="swatch" style="background: linear-gradient(120deg, #1d1f29 60%, #b69cfb 60%);"></span><span class="theme-opt-text">Violet</span>
+        </button>
+      </div>
+    </div>
+
+    <button type="button" class="icon-btn" data-nav="settings" title="Settings" aria-label="Settings">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/></svg>
+    </button>
+  </header>
+  <span id="main" tabindex="-1"></span>
+
+  <!-- Question list drawer -->
   <div id="drawer-backdrop" class="drawer-backdrop"></div>
-  <aside id="problem-drawer" class="problem-drawer">
+  <aside id="problem-drawer" class="problem-drawer" aria-label="Question list">
     <div class="drawer-header">
       <div class="drawer-title-row">
-        <div class="drawer-heading-wrap">
-          <span class="drawer-title">Question Bank</span>
-          <span id="question-count-badge" class="count-badge">100</span>
-        </div>
-        <button id="btn-close-drawer" class="btn-close-drawer" title="Close Drawer (Esc)">
-          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+        <h2>Questions <span id="question-count-badge" class="tag">100</span></h2>
+        <button type="button" id="btn-close-drawer" class="icon-btn" title="Close (Esc)" aria-label="Close question list">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"/></svg>
         </button>
       </div>
 
-      <div class="drawer-search-wrap">
-        <input type="text" id="search-input" placeholder="Search questions, companies..." />
-        <button id="btn-clear-search" class="clear-search-btn" title="Clear search" style="display: none;">
-          <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+      <div class="search-field drawer-search-wrap">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.300-4.300"/></svg>
+        <input type="text" id="search-input" placeholder="Search title, company or tag" aria-label="Search questions">
+        <button type="button" id="btn-clear-search" class="icon-btn" title="Clear search" aria-label="Clear search" style="display: none;">
+          <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M18 6 6 18M6 6l12 12"/></svg>
         </button>
       </div>
 
-      <div class="drawer-filter-row">
-        <!-- Controls: Multi-Sort Dropdown -->
-        <div class="drawer-sort-row">
-          <select id="sort-select" class="control-select" title="Sort question list">
-            <option value="default">Sort: # Default (1–100)</option>
-            <option value="num-desc">Sort: # Reverse (100–1)</option>
-            <option value="diff-asc">Sort: Difficulty (Easy → Hard)</option>
-            <option value="diff-desc">Sort: Difficulty (Hard → Easy)</option>
-            <option value="title-asc">Sort: Title (A → Z)</option>
-            <option value="title-desc">Sort: Title (Z → A)</option>
-            <option value="company-asc">Sort: Company (A → Z)</option>
-            <option value="tests-desc">Sort: Most Test Cases</option>
-            <option value="status">Sort: Status (Solved → Attempted → Unsolved)</option>
-            <option value="unsolved-first">Sort: Unsolved First</option>
-            <option value="starred">Sort: Starred First</option>
-          </select>
+      <div class="drawer-toolbar">
+        <select id="sort-select" aria-label="Sort question list">
+          <option value="default">By number</option>
+          <option value="num-desc">By number, reversed</option>
+          <option value="diff-asc">Easiest first</option>
+          <option value="diff-desc">Hardest first</option>
+          <option value="title-asc">Title A–Z</option>
+          <option value="title-desc">Title Z–A</option>
+          <option value="company-asc">Company A–Z</option>
+          <option value="tests-desc">Most test cases</option>
+          <option value="status">Solved first</option>
+          <option value="unsolved-first">Unsolved first</option>
+          <option value="starred">Saved first</option>
+        </select>
+        <button type="button" id="btn-minimize-adv-rules" class="btn-md btn-secondary" aria-controls="drawer-adv-filter-panel">
+          <span>Filters</span>
+          <svg id="icon-minimize-adv-rules" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg>
+        </button>
+      </div>
+
+      <div id="drawer-adv-filter-panel" class="adv-filter-panel minimized">
+        <div class="adv-filter-head">
+          <span>Match</span>
+          <div class="seg">
+            <button type="button" class="adv-match-btn active" data-match="all">All</button>
+            <button type="button" class="adv-match-btn" data-match="any">Any</button>
+          </div>
+          <span>of these rules</span>
         </div>
-
-        <!-- Filter Rules Builder Panel (Primary Filtering System) -->
-        <div id="drawer-adv-filter-panel" class="adv-filter-panel">
-          <div class="adv-filter-head">
-            <div class="adv-filter-match-wrap">
-              <span class="adv-filter-label">Match</span>
-              <div class="adv-match-segmented">
-                <button type="button" class="adv-match-btn active" data-match="all">ALL</button>
-                <button type="button" class="adv-match-btn" data-match="any">ANY</button>
-              </div>
-              <span class="adv-filter-sublabel">of the rules:</span>
-            </div>
-            <div class="adv-filter-head-actions">
-              <button type="button" id="btn-minimize-adv-rules" class="btn-adv-minimize" title="Minimize / Expand filter rules">
-                <svg id="icon-minimize-adv-rules" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="18 15 12 9 6 15"/></svg>
-              </button>
-            </div>
-          </div>
-
-          <div id="adv-filter-body" class="adv-filter-body">
-            <div id="adv-rules-list" class="adv-rules-list">
-              <!-- Dynamically populated filter rule rows (Status, Difficulty, Topics, Company, Starred, Notes) -->
-            </div>
-
-            <div class="adv-filter-actions-row">
-              <button type="button" id="btn-add-filter-rule" class="btn-adv-add-rule" title="Add another filter rule">
-                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
-                <span>Add Filter Rule</span>
-              </button>
-              <button type="button" id="btn-reset-adv-filter" class="btn-adv-reset" title="Reset all custom rules">
-                <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/></svg>
-                <span>Reset</span>
-              </button>
-            </div>
-          </div>
+        <div id="adv-rules-list" class="adv-rules-list"></div>
+        <div class="adv-filter-actions">
+          <button type="button" id="btn-add-filter-rule" class="btn-link">+ Add rule</button>
+          <button type="button" id="btn-reset-adv-filter" class="btn-link">Reset</button>
         </div>
+      </div>
 
-        <!-- Live Scope Breakdown: Solved, Attempted, Unsolved stats in current filter -->
-        <div class="drawer-stats-summary" id="drawer-stats-summary">
-          <div class="drawer-stats-items">
-            <span class="dstat-pill solved" id="dstat-solved" title="Solved in this view">
-              <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
-              <strong id="dstat-solved-count">0</strong> Solved
-            </span>
-            <span class="dstat-pill attempted" id="dstat-attempted" title="Attempted in this view">
-              <span class="dstat-dot"></span>
-              <strong id="dstat-attempted-count">0</strong> Attempted
-            </span>
-            <span class="dstat-pill unsolved" id="dstat-unsolved" title="Remaining to solve in this view">
-              <strong id="dstat-unsolved-count">0</strong> Unsolved
-            </span>
-          </div>
-          <div class="drawer-stats-progress-track" title="Solved progress in selected view">
-            <div class="drawer-stats-progress-fill solved" id="dstat-progress-solved" style="width: 0%;"></div>
-            <div class="drawer-stats-progress-fill attempted" id="dstat-progress-attempted" style="width: 0%;"></div>
-          </div>
+      <div class="drawer-stats" id="drawer-stats-summary">
+        <div class="drawer-stats-items">
+          <span><strong id="dstat-solved-count">0</strong> solved</span>
+          <span><strong id="dstat-attempted-count">0</strong> attempted</span>
+          <span><strong id="dstat-unsolved-count">0</strong> to do</span>
+        </div>
+        <div class="drawer-stats-track">
+          <i class="solved" id="dstat-progress-solved" style="width: 0%;"></i>
+          <i class="attempted" id="dstat-progress-attempted" style="width: 0%;"></i>
         </div>
       </div>
     </div>
 
-    <div id="question-list" class="drawer-question-list">
-      <!-- Rendered dynamically -->
-    </div>
+    <div id="question-list" class="drawer-question-list"></div>
   </aside>
 
   <!-- Views Wrapper -->
   <div class="views-wrapper">
-    <!-- ================= VIEW 1: PRACTICE WORKSPACE (Target Layout from Image 2) ================= -->
+    <!-- ================= VIEW: PRACTICE WORKSPACE ================= -->
     <div id="view-practice" class="view-panel">
-      <div class="split-workspace" id="split-workspace">
-        
-        <!-- Collapsed Vertical Rail for Question Panel (Matches Screenshot 2) -->
-        <div id="desc-collapsed-rail" class="desc-collapsed-rail" style="display: none;">
-          <button id="btn-rail-expand" class="rail-expand-btn" title="Expand Description Panel (Alt + [)">
-            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg>
+      <!-- Small screens show one pane at a time -->
+      <div class="ws-switch" aria-label="Workspace panes">
+        <button type="button" data-pane="problem" class="active">Problem</button>
+        <button type="button" data-pane="code">Code</button>
+        <button type="button" data-pane="results">Results</button>
+      </div>
+
+      <div class="split-workspace" id="split-workspace" data-pane="problem">
+        <div id="desc-collapsed-rail" class="desc-collapsed-rail">
+          <button type="button" id="btn-rail-expand" class="icon-btn" title="Show the question" aria-label="Show the question">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6"/></svg>
           </button>
-          <div class="rail-tabs-flow">
-            <button class="rail-tab-item active" data-tab="desc" title="Description">
-              <span class="rail-tab-indicator"></span>
-              <span class="rail-tab-icon">
-                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>
-              </span>
-              <span class="rail-tab-text">Description</span>
-            </button>
-            <button class="rail-tab-item" data-tab="editorial" title="Editorial">
-              <span class="rail-tab-indicator"></span>
-              <span class="rail-tab-icon">
-                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></svg>
-              </span>
-              <span class="rail-tab-text">Editorial</span>
-            </button>
-            <button class="rail-tab-item" data-tab="notes" title="My Notes">
-              <span class="rail-tab-indicator"></span>
-              <span class="rail-tab-icon">
-                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>
-              </span>
-              <span class="rail-tab-text">My Notes</span>
-            </button>
-          </div>
+          <button type="button" class="rail-tab-item active" data-tab="desc">Problem</button>
+          <button type="button" class="rail-tab-item" data-tab="editorial">Solution</button>
+          <button type="button" class="rail-tab-item" data-tab="notes">Notes</button>
         </div>
 
-        <!-- Left Panel: Problem Description (Clean Light Aesthetic) -->
-        <section class="description-panel" id="description-panel">
-          <!-- Panel Header Tabs -->
-          <div class="panel-tab-bar">
-            <div class="panel-tabs-left">
-              <button class="doc-tab active" id="tab-doc-desc" data-tab="desc">
-                <span class="tab-icon">
-                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>
-                </span>
-                <span>Description</span>
-              </button>
-              <button class="doc-tab" id="tab-doc-editorial" data-tab="editorial">
-                <span class="tab-icon">
-                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></svg>
-                </span>
-                <span>Editorial</span>
-              </button>
-              <button class="doc-tab" id="tab-doc-notes" data-tab="notes">
-                <span class="tab-icon">
-                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>
-                </span>
-                <span>My Notes</span>
-              </button>
+        <section class="description-panel" id="description-panel" aria-label="Question">
+          <div class="pane-bar">
+            <div class="pane-tabs">
+              <button type="button" class="pane-tab doc-tab active" id="tab-doc-desc" data-tab="desc">Problem</button>
+              <button type="button" class="pane-tab doc-tab" id="tab-doc-editorial" data-tab="editorial">Solution</button>
+              <button type="button" class="pane-tab doc-tab" id="tab-doc-notes" data-tab="notes">Notes</button>
             </div>
-            <div class="panel-tabs-right">
-              <button id="btn-star-question" class="panel-icon-btn star-btn" title="Star / Bookmark question">
-                <span class="star-icon">
-                  <svg id="star-icon-svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
-                </span>
-              </button>
-              <button id="btn-maximize-desc" class="panel-icon-btn" title="Maximize Question Panel (Full Space)">
-                <svg id="icon-desc-maximize" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 3 21 3 21 9"/><polyline points="9 21 3 21 3 15"/><line x1="21" y1="3" x2="14" y2="10"/><line x1="3" y1="21" x2="10" y2="14"/></svg>
-              </button>
-              <button id="btn-collapse-desc" class="panel-icon-btn" title="Collapse Question Panel (Alt + [)">
-                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"/></svg>
-              </button>
-            </div>
+            <span class="header-spacer"></span>
+            <button type="button" id="btn-star-question" class="icon-btn" title="Save question" aria-label="Save question"></button>
+            <button type="button" id="btn-maximize-desc" class="icon-btn ws-desktop" title="Full width" aria-label="Full width">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7"/></svg>
+            </button>
+            <button type="button" id="btn-collapse-desc" class="icon-btn ws-desktop" title="Hide the question" aria-label="Hide the question">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"/></svg>
+            </button>
           </div>
 
-          <!-- SUBPAGE 1: Problem Description -->
-          <div id="subpage-desc" class="subpage-pane active">
-            <!-- Problem Header Meta -->
-            <div class="problem-head-meta">
-              <h1 id="problem-title" class="doc-problem-title">Loading...</h1>
-              <div class="status-indicator-badge" id="problem-status-badge">
-                <span class="status-dot"></span>
-                <span id="problem-status-text">Not Attempted</span>
+          <div id="subpage-desc" class="subpage-pane">
+            <header class="q-head">
+              <h1 id="problem-title"><span class="skeleton" style="width: 60%; height: 20px;"></span></h1>
+              <div class="q-meta">
+                <span id="problem-diff-pill" class="diff"></span>
+                <span id="problem-company-pill" class="tag" hidden></span>
+                <span id="problem-status-badge" class="tag" hidden></span>
+                <span id="problem-extra-tags" class="q-extra-tags"></span>
               </div>
+            </header>
+
+            <div id="problem-description" class="q-body">
+              <span class="skeleton"></span><span class="skeleton" style="width: 90%"></span><span class="skeleton" style="width: 75%"></span>
             </div>
 
-            <!-- Badges: Easy / Company -->
-            <div class="doc-badges-row">
-              <span id="problem-diff-pill" class="doc-diff-pill easy">Easy</span>
-              <span id="problem-company-pill" class="doc-meta-pill">Facebook</span>
-              <span id="problem-extra-tags" class="doc-extra-tags" style="display: none;"></span>
+            <h2 class="q-section">Tables</h2>
+            <div id="problem-tables-container" class="q-tables"></div>
+
+            <h2 class="q-section">Expected output <small id="problem-order-note"></small></h2>
+            <div id="problem-sample-output"></div>
+
+            <div id="notes-section" style="display: none;">
+              <h2 class="q-section">Explanation</h2>
+              <div id="problem-notes" class="q-body"></div>
             </div>
 
-            <!-- Problem Description Text -->
-            <div id="problem-description" class="doc-body-text">
-              <!-- Rendered paragraphs with inline code highlights -->
-            </div>
+            <details class="q-hint" id="problem-hint" hidden>
+              <summary>Need a hint?</summary>
+              <div id="problem-hint-body"></div>
+            </details>
 
-            <!-- Table Schema and Sample Data (Continuous flow for each table) -->
-            <div id="problem-tables-container" class="doc-tables-flow">
-              <!-- Rendered dynamically -->
-            </div>
+            <section id="problem-related" class="q-related" hidden>
+              <h2 class="q-section">Practice next</h2>
+              <div id="problem-related-list"></div>
+            </section>
 
-            <!-- Example Output Card (Pastel Blue Card) -->
-            <div id="problem-output-section" class="doc-example-section">
-              <h3 class="example-heading">Output:</h3>
-              <div id="problem-sample-output" class="example-box"></div>
-            </div>
-
-            <!-- Explanation / Notes -->
-            <div id="notes-section" class="doc-example-section" style="display: none;">
-              <h3 class="example-heading">Explanation:</h3>
-              <div id="problem-notes" class="doc-explanation-box"></div>
-            </div>
-
-            <div class="q-community">
-              <span>Open-source question.</span>
-              <button type="button" id="btn-improve-question">Improve this question</button>
-              <button type="button" id="btn-add-edge-case">Suggest an edge case</button>
-              <a id="link-question-source" href="https://github.com/vipulSP2108/MyBench/tree/main/questions" target="_blank" rel="noopener">View source</a>
-            </div>
+            <footer class="q-community">
+              <p id="problem-attribution">Open-source question.</p>
+              <div class="q-community-actions">
+                <button type="button" id="btn-improve-question" class="btn-sm btn-secondary">Improve this question</button>
+                <button type="button" id="btn-add-edge-case" class="btn-sm btn-ghost">Suggest an edge case</button>
+                <a id="link-question-source" class="btn-sm btn-ghost" href="https://github.com/vipulSP2108/MyBench/tree/main/questions" target="_blank" rel="noopener">View source</a>
+              </div>
+            </footer>
           </div>
 
-          <!-- SUBPAGE 2: Editorial & Reference Solution -->
           <div id="subpage-editorial" class="subpage-pane" style="display: none;">
-            <div class="subpage-header">
-              <h2 class="subpage-title">
-                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1-2.5-2.5Z"></path><path d="M6 6h10M6 10h10"></path></svg>
-                <span>Editorial &amp; Approach</span>
-              </h2>
-              <p class="subpage-desc-meta">Comprehensive breakdown and reference solution for this interview question.</p>
+            <div class="empty" id="editorial-gate">
+              <h3>Try it yourself first</h3>
+              <p>The reference query stays hidden until you ask for it, or until you solve the question.</p>
+              <button type="button" id="btn-reveal-solution" class="btn-md btn-primary">Show solution</button>
             </div>
-
-            <div class="editorial-scroll-body">
-              <div id="editorial-approach-content" class="doc-body-text">
-                <!-- Approach explanation -->
-              </div>
-
-              <div class="editorial-gate" id="editorial-gate">
-                <strong>Try it yourself first</strong>
-                <p>The reference query stays hidden until you ask for it, or until you solve the question.</p>
-                <button type="button" id="btn-reveal-solution" class="btn-md btn-primary">Show solution</button>
-              </div>
-
-              <div id="editorial-solution" hidden>
-              <div class="doc-editorial-card">
-                <div class="editorial-head">
-                  <span class="editorial-title">MySQL 8.0 Reference Query</span>
-                  <button id="btn-copy-solution" class="btn-copy-editorial">Copy to Editor</button>
+            <div id="editorial-solution" hidden>
+              <div class="solution-card">
+                <div class="solution-head">
+                  <span class="eyebrow">Reference query · MySQL 8.0</span>
+                  <button type="button" id="btn-copy-solution" class="btn-sm btn-secondary">Use in editor</button>
                 </div>
-                <pre><code id="reference-sql-code"></code></pre>
+                <pre id="reference-sql-code" class="sql-block cm-s-mybench"></pre>
               </div>
-
-              <div class="editorial-tips-card">
-                <h4>
-                  <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 14c.2-1 .7-1.7 1.5-2.5 1-.9 1.5-2.2 1.5-3.5A6 6 0 0 0 6 8c0 1 .2 2.2 1.5 3.5.7.7 1.3 1.5 1.5 2.5"></path><path d="M9 18h6"></path><path d="M10 22h4"></path></svg>
-                  <span>Key Takeaways</span>
-                </h4>
-                <ul class="editorial-bullets">
-                  <li>Verify nullability and edge cases on filtered columns.</li>
-                  <li>Ensure GROUP BY columns match unaggregated SELECT expressions in strict SQL mode.</li>
-                  <li>Check tie-breaking ordering requirements when ranking or limiting output.</li>
-                </ul>
-              </div>
-              </div>
+              <div id="editorial-approach-content"></div>
             </div>
           </div>
 
-          <!-- SUBPAGE 3: My Notes -->
-          <div id="subpage-notes" class="subpage-pane subpage-notes-pane" style="display: none;">
-            <div class="subpage-header">
-              <div class="subpage-title-row">
-                <h2 class="subpage-title">
-                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"></path><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"></path></svg>
-                  <span>My Personal Notes</span>
-                </h2>
-                <span id="note-save-status" class="save-toast-status"></span>
-              </div>
-              <p class="subpage-desc-meta">Notes are saved automatically to local storage for quick review before interviews.</p>
-            </div>
-
-            <div class="subpage-notes-editor-wrap">
-              <textarea id="user-note-input" class="subpage-notes-textarea" placeholder="Write your personal notes, edge case observations, or tricks for this question..."></textarea>
-            </div>
-
-            <div class="subpage-notes-footer">
-              <span class="notes-hint-text">Auto-saved as you type</span>
-              <div class="notes-action-buttons">
-                <button id="btn-save-note" class="btn-primary-clean">Save Note</button>
-                <button id="btn-delete-note" class="btn-sm-clean text-danger" style="display: none;">Delete</button>
-              </div>
-            </div>
-          </div>
-
-          <!-- Pinned Bottom Bar (As shown in Image 2) -->
-          <div class="panel-bottom-bar">
-            <div class="bottom-bar-left">
-              <button id="btn-bottom-prev" class="bottom-icon-btn" title="Previous Question (Alt + [)">
-                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"/></svg>
-              </button>
-              <button id="btn-bottom-star" class="bottom-icon-btn" title="Star / Bookmark">
-                <svg id="bottom-star-svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
-              </button>
-              <button id="btn-bottom-notes" class="bottom-icon-btn" title="Scroll to Notes">
-                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>
-              </button>
-            </div>
-            <div class="bottom-bar-right">
-              <span id="bottom-q-counter" class="bottom-counter-text">1 / 100</span>
-              <button id="btn-bottom-next" class="bottom-icon-btn" title="Next Question (Alt + ])">
-                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg>
-              </button>
+          <div id="subpage-notes" class="subpage-pane notes-pane" style="display: none;">
+            <p class="card-note">Your approach, the edge case that caught you, what to remember. Saved in this browser.</p>
+            <textarea id="user-note-input" placeholder="Write a note for this question" aria-label="Note for this question"></textarea>
+            <div class="notes-actions">
+              <span id="note-save-status" class="card-note" role="status"></span>
+              <span class="header-spacer"></span>
+              <button type="button" id="btn-delete-note" class="btn-sm btn-ghost text-danger" style="display: none;">Delete</button>
+              <button type="button" id="btn-save-note" class="btn-sm btn-primary">Save note</button>
             </div>
           </div>
         </section>
 
-        <!-- Vertical Draggable Resizer Handle (Between Question and Editor) -->
-        <div id="resizer-vertical" class="split-resizer-v" title="Drag to resize Question vs Editor (Double click to reset)">
-          <div class="resizer-v-bar"></div>
-        </div>
+        <div id="resizer-vertical" class="split-resizer-v" title="Drag to resize. Double-click to reset." role="separator" aria-orientation="vertical"></div>
 
-        <!-- Right Panel: Dark Code Editor + Testcase Panel (Like Image 2) -->
-        <section class="editor-panel" id="editor-panel">
-          <!-- Editor Top Bar -->
+        <section class="editor-panel" id="editor-panel" aria-label="SQL editor">
           <div class="editor-top-bar">
-            <div class="editor-top-left">
-              <div class="lang-dropdown">
-                <span class="lang-icon">
-                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M3 5v14c0 1.66 4.03 3 9 3s9-1.34 9-3V5"/><path d="M3 12c0 1.66 4.03 3 9 3s9-1.34 9-3"/></svg>
-                </span>
-                <span class="lang-label">MySQL 8.0</span>
-                <span class="caret-down">
-                  <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="6 9 12 15 18 9"/></svg>
-                </span>
-              </div>
-
-              <!-- Practice Stopwatch & Countdown Timer Component (Matches Screenshots 3, 4, 5) -->
-              <div class="timer-widget-wrap" id="timer-widget-wrap">
-                <!-- Collapsed Idle / Trigger Button -->
-                <button id="btn-timer-trigger" class="btn-timer-trigger" title="Stopwatch & Timer (Click to open)">
-                  <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                    <circle cx="12" cy="13" r="8"></circle>
-                    <path d="M12 9v4l2 2"></path>
-                    <path d="M5 3 2 6"></path>
-                    <path d="m22 6-3-3"></path>
-                    <path d="M12 2v3"></path>
-                  </svg>
-                  <span id="timer-trigger-badge" class="timer-running-dot" style="display: none;"></span>
-                </button>
-
-                <!-- Expanded Running Timer Bar -->
-                <div id="timer-active-bar" class="timer-active-bar" style="display: none;">
-                  <button id="btn-timer-toggle-run" class="timer-ctrl-btn" title="Pause / Resume">
-                    <svg id="timer-icon-pause" width="12" height="12" viewBox="0 0 24 24" fill="currentColor">
-                      <rect x="6" y="4" width="4" height="16"></rect>
-                      <rect x="14" y="4" width="4" height="16"></rect>
-                    </svg>
-                    <svg id="timer-icon-play" width="12" height="12" viewBox="0 0 24 24" fill="currentColor" style="display: none;">
-                      <polygon points="5 3 19 12 5 21 5 3"></polygon>
-                    </svg>
-                  </button>
-                  <span id="timer-digits-display" class="timer-digits">00:00:00</span>
-                  <button id="btn-timer-reset-bar" class="timer-ctrl-btn" title="Reset Timer">
-                    <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                      <polyline points="1 4 1 10 7 10"></polyline>
-                      <path d="M3.51 15a9 9 0 1 0 2.13-9.36L1 10"></path>
-                    </svg>
-                  </button>
-                  <button id="btn-timer-collapse-bar" class="timer-ctrl-btn" title="Collapse to Icon">
-                    <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
-                      <polyline points="15 18 9 12 15 6"></polyline>
-                    </svg>
-                  </button>
-                </div>
-
-                <!-- Timer Popover Modal Card (Matches Screenshot 4) -->
-                <div id="timer-popover" class="timer-popover" style="display: none;">
-                  <div class="popover-caret"></div>
-                  <div class="timer-popover-modes">
-                    <!-- Stopwatch Mode Tile -->
-                    <div id="popover-tile-stopwatch" class="timer-mode-tile active" data-mode="stopwatch">
-                      <div class="tile-icon-circle blue">
-                        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#2563eb" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                          <circle cx="12" cy="13" r="8"></circle>
-                          <path d="M12 9v4l2 2"></path>
-                          <path d="M5 3 2 6"></path>
-                          <path d="m22 6-3-3"></path>
-                          <path d="M12 2v3"></path>
-                        </svg>
-                      </div>
-                      <span class="tile-label">Stopwatch</span>
-                    </div>
-
-                    <!-- Countdown Timer Mode Tile -->
-                    <div id="popover-tile-timer" class="timer-mode-tile" data-mode="timer">
-                      <div class="tile-icon-circle orange">
-                        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#ea580c" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                          <circle cx="12" cy="12" r="10"></circle>
-                          <polyline points="12 6 12 12 16 14"></polyline>
-                        </svg>
-                      </div>
-                      <div class="timer-inputs-row">
-                        <div class="timer-input-group">
-                          <input type="number" id="timer-input-hr" min="0" max="23" value="01" class="timer-num-input" />
-                          <span class="timer-unit-label">hr</span>
-                        </div>
-                        <span class="timer-input-sep">:</span>
-                        <div class="timer-input-group">
-                          <input type="number" id="timer-input-min" min="0" max="59" value="00" class="timer-num-input" />
-                          <span class="timer-unit-label">min</span>
-                        </div>
-                      </div>
-                    </div>
-                  </div>
-
-                  <button id="btn-timer-popover-action" class="btn-timer-primary">Start Stopwatch</button>
-                </div>
-              </div>
-            </div>
-            <div class="editor-top-right">
-              <!-- Quick Plain / Monochrome Toggle Button (Tests user without color coding!) -->
-              <button id="btn-toggle-plain-mode" class="editor-plain-toggle-btn" title="Toggle Plain B&W Mode: Strips all colors (Pure White in Dark, Pure Black in Light) to test your SQL knowledge without syntax hints">
-                <span class="plain-dot">
-                  <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="4.93" y1="4.93" x2="19.07" y2="19.07"/></svg>
-                </span>
-                <span id="plain-btn-text">Interview Mode</span>
-              </button>
-
-              <button id="btn-format-code" class="editor-icon-btn" title="Format SQL">
-                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7V4h16v3"/><path d="M9 20h6"/><path d="M12 4v16"/></svg>
-              </button>
-              <button id="btn-reset-code" class="editor-icon-btn" title="Reset to Starter Template">
-                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="1 4 1 10 7 10"/><path d="M3.51 15a9 9 0 1 0 2.13-9.36L1 10"/></svg>
-              </button>
-              <button id="btn-maximize-editor" class="editor-icon-btn" title="Maximize Editor (Full Workspace Space)">
-                <svg id="icon-editor-maximize" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 3 21 3 21 9"/><polyline points="9 21 3 21 3 15"/><line x1="21" y1="3" x2="14" y2="10"/><line x1="3" y1="21" x2="10" y2="14"/></svg>
-              </button>
-              <button id="btn-collapse-editor" class="editor-icon-btn" title="Collapse Testcase / Full Editor Height">
-                <svg id="icon-editor-collapse" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="18 15 12 9 6 15"/></svg>
-              </button>
-            </div>
+            <span class="tag">MySQL 8.0</span>
+            <span id="editor-status-saved" class="editor-meta">Saved</span>
+            <span id="editor-cursor-pos" class="editor-meta ws-desktop">Ln 1, Col 1</span>
+            <span class="header-spacer"></span>
+            <span id="editor-plain-badge" class="sr-only" hidden>Interview mode is on</span>
+            <button type="button" id="btn-toggle-plain-mode" class="icon-btn" aria-pressed="false" title="Interview mode: no syntax colours or suggestion labels (Alt + M)">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 0 1 0 18z" fill="currentColor"/></svg>
+              <span class="btn-label">Interview mode</span>
+            </button>
+            <button type="button" id="btn-format-code" class="icon-btn" title="Format SQL (Ctrl/⌘ + Shift + F)" aria-label="Format SQL">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M21 6H3M15 12H3M19 18H3"/></svg>
+              <span class="btn-label">Format</span>
+            </button>
+            <button type="button" id="btn-reset-code" class="icon-btn" title="Reset to the starter query" aria-label="Reset editor">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 4v6h6M3.5 15a9 9 0 1 0 2.1-9.4L1 10"/></svg>
+            </button>
+            <button type="button" id="btn-maximize-editor" class="icon-btn ws-desktop" title="Full width editor" aria-label="Full width editor">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7"/></svg>
+            </button>
           </div>
 
-          <!-- CodeMirror Editor Area -->
           <div class="editor-wrapper" id="editor-wrapper">
-            <textarea id="sql-editor" placeholder="Write your MySQL 8.0 query here..."></textarea>
+            <textarea id="sql-editor" placeholder="Write your MySQL 8.0 query here" aria-label="SQL query"></textarea>
           </div>
 
-          <!-- Horizontal Draggable Resizer Handle (Between Code Editor and Testcases, with 3 dots grip) -->
-          <div id="resizer-horizontal" class="split-resizer-h" title="Drag to resize Code Editor vs Testcase (Double click to reset)">
-            <div class="resizer-h-line"></div>
-            <div class="resizer-h-grip">
-              <span></span><span></span><span></span>
-            </div>
+          <div class="sql-keys" id="sql-keys" aria-label="Insert SQL">
+            <button type="button" data-insert="SELECT ">SELECT</button>
+            <button type="button" data-insert="FROM ">FROM</button>
+            <button type="button" data-insert="WHERE ">WHERE</button>
+            <button type="button" data-insert="JOIN ">JOIN</button>
+            <button type="button" data-insert="ON ">ON</button>
+            <button type="button" data-insert="GROUP BY ">GROUP BY</button>
+            <button type="button" data-insert="ORDER BY ">ORDER BY</button>
+            <button type="button" data-insert="(">(</button>
+            <button type="button" data-insert=")">)</button>
+            <button type="button" data-insert=", ">,</button>
+            <button type="button" data-insert="*">*</button>
+            <button type="button" data-insert="'">'</button>
+            <button type="button" data-insert=" = ">=</button>
+            <button type="button" data-insert="_">_</button>
           </div>
 
-          <!-- Testcase Bottom Drawer (Matches Image 2) -->
+          <div id="resizer-horizontal" class="split-resizer-h" title="Drag to resize. Double-click to reset." role="separator" aria-orientation="horizontal"></div>
+
           <div class="testcase-panel" id="testcase-panel">
-            <div class="testcase-header">
-              <div class="testcase-title-wrap">
-                <span id="testcase-bracket-icon" class="code-bracket">
-                  <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="16 18 22 12 16 6"/><polyline points="8 6 2 12 8 18"/></svg>
-                </span>
-                <span class="testcase-title">Testcase</span>
-                <div id="console-status-badge" class="testcase-status-badge ready">Ready</div>
+            <div class="testcase-header" id="testcase-header">
+              <div class="pane-tabs">
+                <button type="button" class="pane-tab res-tab active" id="tab-result" data-view="result">Result</button>
+                <button type="button" class="pane-tab res-tab" id="tab-cases" data-view="cases">Test cases <span class="nav-count" id="cases-count"></span></button>
               </div>
-
-              <div class="testcase-header-actions">
-                <button id="btn-expand-testcase" class="testcase-chevron-btn" title="Maximize Testcase Panel (Full Space)">
-                  <svg id="icon-testcase-maximize" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="15 3 21 3 21 9"/><polyline points="9 21 3 21 3 15"/><line x1="21" y1="3" x2="14" y2="10"/><line x1="3" y1="21" x2="10" y2="14"/></svg>
-                </button>
-                <button id="btn-toggle-testcase" class="testcase-chevron-btn" title="Collapse / Expand Testcase">
-                  <svg id="chevron-testcase-icon" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="6 9 12 15 18 9"/></svg>
-                </button>
-              </div>
+              <span class="header-spacer"></span>
+              <button type="button" id="btn-expand-testcase" class="icon-btn ws-desktop" title="Maximize results" aria-label="Maximize results">
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7"/></svg>
+              </button>
+              <button type="button" id="btn-toggle-testcase" class="icon-btn ws-desktop" title="Collapse or expand results" aria-label="Collapse or expand results">
+                <svg id="chevron-testcase-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg>
+              </button>
+              <button type="button" id="btn-quick-run" class="btn-sm btn-secondary" title="Run against the test cases without recording a solve">
+                <svg width="11" height="11" viewBox="0 0 24 24" fill="currentColor"><path d="m6 3 14 9-14 9z"/></svg>
+                Run <kbd class="kbd" data-shortcut="preview"></kbd>
+              </button>
+              <button type="button" id="btn-submit" class="btn-sm btn-primary" title="Check against all test cases and record the result">
+                <span id="btn-submit-spinner" class="spinner" style="display: none;"></span>
+                Submit <kbd class="kbd" data-shortcut="run"></kbd>
+              </button>
             </div>
 
             <div class="testcase-body" id="console-body">
-              <!-- Case 1, Case 2 tabs row + Add Case (Matches Image 2) -->
-              <div class="testcase-tabs-bar" id="test-case-tabs-bar">
-                <div class="testcase-tabs-row" id="test-case-tabs">
-                  <!-- Case 1, Case 2 tabs rendered dynamically -->
+              <div id="console-results" aria-live="polite"></div>
+              <div id="console-cases" hidden>
+                <div class="case-bar">
+                  <div class="case-tabs" id="test-case-tabs"></div>
+                  <button type="button" id="btn-add-custom-case" class="btn-sm btn-ghost" title="Add your own test case">+ Add case</button>
                 </div>
-                <button id="btn-add-custom-case" class="btn-add-case" title="Add Custom Testcase">
-                  <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
-                </button>
+                <div id="case-detail"></div>
               </div>
-
-              <!-- Main Testcase Content (Verdict heading, Input box, Output box) -->
-              <div id="console-results" class="testcase-results">
-                <!-- Dynamically rendered (Input visible even BEFORE running!) -->
-              </div>
-            </div>
-          </div>
-
-          <!-- Editor Bottom Action Bar -->
-          <div class="editor-bottom-bar">
-            <div class="editor-bottom-left">
-              <span id="editor-diff-badge" class="editor-meta-badge diff-easy" style="display: none;">● Easy</span>
-              <span class="editor-meta-divider" id="editor-diff-divider" style="display: none;">•</span>
-              <span id="editor-cursor-pos" class="editor-meta-text">Ln 1, Col 1</span>
-              <span class="editor-meta-divider">•</span>
-              <span id="editor-status-saved" class="editor-meta-text saved">
-                <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
-                <span>Saved</span>
-              </span>
-              <span class="editor-meta-divider">•</span>
-              <span id="editor-theme-indicator" class="editor-meta-badge">Light Syntax</span>
-              <span id="editor-plain-badge" class="editor-meta-badge plain" style="display: none;">
-                <svg width="9" height="9" viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="12" r="10"/></svg>
-                <span>Interview Mode</span>
-              </span>
-            </div>
-            <div class="editor-bottom-right">
-              <button id="btn-bottom-run" class="btn-editor-run" title="Run Baseline Preview (Cmd + ')">
-                <span class="play-icon">
-                  <svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor"><polygon points="6 3 20 12 6 21 6 3"/></svg>
-                </span>
-                <span>Run</span>
-              </button>
-              <button id="btn-bottom-submit" class="btn-editor-submit" title="Submit & Validate All Test Cases (Cmd + Enter)">
-                <span id="btn-bottom-submit-spinner" class="spinner" style="display: none;"></span>
-                <span>Submit</span>
-              </button>
             </div>
           </div>
         </section>
-
       </div>
     </div>
 
-    <!-- ================= VIEW 2: HOME DASHBOARD ================= -->
+    <!-- ================= VIEW: HOME ================= -->
     <div id="view-home" class="view-panel active">
-      <div class="home-container">
-        <!-- Hero Section -->
-        <section class="home-hero">
-          <div class="hero-main">
-            <div class="home-badge" id="home-date-badge">Interview Preparation</div>
-            <h1 class="home-hero-title" id="home-greeting">Welcome back</h1>
-            <p class="home-hero-subtitle" id="home-hero-sub">Practice with a 100% in-browser MySQL 8.0 engine. No sign-up, no tracking, instant test case validation.</p>
-            <div class="home-hero-actions">
-              <button id="home-btn-resume" class="btn-lg btn-primary">
-                <svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor"><polygon points="6 3 20 12 6 21 6 3"/></svg>
-                <span id="home-resume-label">Continue Practicing</span>
-              </button>
-              <button id="home-btn-random" class="btn-lg btn-secondary">
-                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="16 3 21 3 21 8"/><line x1="4" y1="20" x2="21" y2="3"/><polyline points="21 16 21 21 16 21"/><line x1="15" y1="15" x2="21" y2="21"/><line x1="4" y1="4" x2="9" y2="9"/></svg>
-                <span>Random Question</span>
-              </button>
+      <div class="page">
+        <!-- First visit -->
+        <section class="hero" id="home-intro" hidden>
+          <div class="hero-copy">
+            <span class="eyebrow">Open source · runs in your browser</span>
+            <h1>Practice SQL interview questions on a real query engine.</h1>
+            <p><span class="home-total">100</span> questions with sample data, edge-case tests and reference solutions. No account, no install, and your queries never leave this machine.</p>
+            <div class="page-actions">
+              <button type="button" id="home-btn-start" class="btn-lg btn-primary">Solve your first question</button>
+              <button type="button" class="btn-lg btn-secondary" data-nav="problems">Browse all problems</button>
             </div>
           </div>
-          <div class="hero-stats" id="home-hero-stats">
-            <div class="hero-stat"><span class="hero-stat-num" id="hero-stat-streak">0</span><span class="hero-stat-lbl">Day streak</span></div>
-            <div class="hero-stat"><span class="hero-stat-num" id="hero-stat-best">0</span><span class="hero-stat-lbl">Best streak</span></div>
-            <div class="hero-stat"><span class="hero-stat-num" id="hero-stat-week">0</span><span class="hero-stat-lbl">Solved this week</span></div>
-            <div class="hero-stat"><span class="hero-stat-num" id="hero-stat-acc">0%</span><span class="hero-stat-lbl">Solve rate</span></div>
-          </div>
+          <figure class="hero-demo" aria-label="Example: a query and its result">
+            <pre><span class="k">SELECT</span> manager_name, <span class="f">COUNT</span>(*) <span class="k">AS</span> reports
+<span class="k">FROM</span> employees
+<span class="k">GROUP BY</span> manager_name
+<span class="k">HAVING</span> <span class="f">COUNT</span>(*) &gt;= <span class="n">3</span>;</pre>
+            <table class="data-table">
+              <thead><tr><th>manager_name</th><th class="num">reports</th></tr></thead>
+              <tbody><tr><td>Rick</td><td class="num">3</td></tr></tbody>
+            </table>
+            <figcaption><span class="tag ok">Accepted</span> <span class="card-note">example</span></figcaption>
+          </figure>
         </section>
 
-        <!-- Today row: daily challenge, continue, recommended -->
-        <section class="home-today-grid" id="home-today-grid">
-          <article class="today-card" id="today-daily"></article>
-          <article class="today-card" id="today-continue"></article>
-          <article class="today-card" id="today-recommended"></article>
-        </section>
+        <!-- Returning -->
+        <header class="page-head" id="home-welcome" hidden>
+          <div>
+            <span class="eyebrow" id="home-date-badge"></span>
+            <h1 id="home-greeting">Welcome back</h1>
+            <p id="home-hero-sub"></p>
+          </div>
+          <div class="page-actions">
+            <button type="button" id="home-btn-resume" class="btn-lg btn-primary">Continue practicing</button>
+            <button type="button" id="home-btn-random" class="btn-lg btn-secondary">Random question</button>
+          </div>
+        </header>
 
-        <!-- Main Home Practice Sheet Section (Matches Screenshot 3 & 4) -->
-        <div class="home-sheet-layout">
-          <!-- Main Problems Sheet (Left / Center) -->
-          <div class="home-sheet-main">
-            <div class="home-sheet-header">
-              <div class="home-sheet-title-wrap">
-                <h2 class="home-sheet-title">
-                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/><rect x="8" y="2" width="8" height="4" rx="1" ry="1"/></svg>
-                  <span>Interview Question Sheet</span>
-                </h2>
-                <span id="home-sheet-counter" class="home-sheet-counter">100 Problems</span>
+        <div class="home-grid">
+          <div class="stack">
+            <section aria-labelledby="home-next-title">
+              <h2 class="section-title" id="home-next-title">Up next</h2>
+              <div class="next-list" id="home-today-grid">
+                <div class="next-card"><span class="skeleton" style="width: 40%"></span><span class="skeleton" style="width: 80%"></span></div>
               </div>
-              <p class="home-sheet-subtext">Click any question to open in the interactive SQL editor with automated test validation.</p>
-            </div>
+            </section>
 
-        <!-- Topic mastery -->
-        <section class="home-topics" id="home-topics" aria-label="Filter by topic">
-          <div class="topics-grid" id="home-topics-grid"></div>
-        </section>
-
-            <div class="refined-filter-toolbar">
-              <div class="filter-toolbar-top-row">
-                <div class="filter-search-box">
-                  <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
-                  <input type="text" id="home-sheet-search" placeholder="Title, tag or company  ( / )" aria-label="Search questions" />
-                </div>
-
-                <div class="filter-dropdowns-group">
-                  <!-- Status Dropdown -->
-                  <div class="filter-dropdown-wrap" id="wrap-filter-status">
-                    <button id="btn-filter-status" class="filter-pill-btn">
-                      <span>Status</span>
-                      <svg class="dropdown-caret" width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="6 9 12 15 18 9"/></svg>
-                    </button>
-                    <div id="menu-filter-status" class="filter-popover-menu" style="display: none;">
-                      <label class="filter-menu-opt">
-                        <input type="checkbox" value="solved" class="filter-cb-status" />
-                        <span class="opt-tag solved">Solved</span>
-                      </label>
-                      <label class="filter-menu-opt">
-                        <input type="checkbox" value="attempted" class="filter-cb-status" />
-                        <span class="opt-tag attempted">Attempted</span>
-                      </label>
-                      <label class="filter-menu-opt">
-                        <input type="checkbox" value="unsolved" class="filter-cb-status" />
-                        <span>Not Attempted</span>
-                      </label>
-                    </div>
-                  </div>
-
-                  <!-- Difficulty Dropdown -->
-                  <div class="filter-dropdown-wrap" id="wrap-filter-diff">
-                    <button id="btn-filter-diff" class="filter-pill-btn">
-                      <span>Difficulty</span>
-                      <svg class="dropdown-caret" width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="6 9 12 15 18 9"/></svg>
-                    </button>
-                    <div id="menu-filter-diff" class="filter-popover-menu" style="display: none;">
-                      <label class="filter-menu-opt">
-                        <input type="checkbox" value="easy" class="filter-cb-diff" />
-                        <span class="opt-tag easy">Easy</span>
-                      </label>
-                      <label class="filter-menu-opt">
-                        <input type="checkbox" value="medium" class="filter-cb-diff" />
-                        <span class="opt-tag medium">Medium</span>
-                      </label>
-                      <label class="filter-menu-opt">
-                        <input type="checkbox" value="hard" class="filter-cb-diff" />
-                        <span class="opt-tag hard">Hard</span>
-                      </label>
-                    </div>
-                  </div>
-
-                  <!-- Company Dropdown -->
-                  <div class="filter-dropdown-wrap" id="wrap-filter-company">
-                    <button id="btn-filter-company" class="filter-pill-btn">
-                      <span>Company</span>
-                      <svg class="dropdown-caret" width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="6 9 12 15 18 9"/></svg>
-                    </button>
-                    <div id="menu-filter-company" class="filter-popover-menu company-menu" style="display: none;">
-                      <div class="menu-company-search-box">
-                        <input type="text" id="menu-search-companies" placeholder="Search company..." />
-                      </div>
-                      <div id="menu-company-list" class="menu-company-list-scroll">
-                        <!-- Populated dynamically -->
-                      </div>
-                    </div>
-                  </div>
-                </div>
-
-                <select id="home-sort" class="home-sort-select" title="Sort problems" aria-label="Sort problems">
-                  <option value="default">Sort: Default</option>
-                  <option value="difficulty-asc">Easiest first</option>
-                  <option value="difficulty-desc">Hardest first</option>
-                  <option value="title">Title A-Z</option>
-                  <option value="company">Company A-Z</option>
-                  <option value="unsolved">Unsolved first</option>
-                </select>
-
-                <button id="btn-pick-randomly" class="btn-pick-randomly" title="Open a random question">
-                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="16 3 21 3 21 8"/><line x1="4" y1="20" x2="21" y2="3"/><polyline points="21 16 21 21 16 21"/><line x1="15" y1="15" x2="21" y2="21"/><line x1="4" y1="4" x2="9" y2="9"/></svg>
-                  <span>Random</span>
-                </button>
+            <section class="card">
+              <div class="card-head">
+                <h2>Topics</h2>
+                <span class="card-note">Pick one to practice</span>
               </div>
-
-              <div class="filter-toolbar-sub-row">
-                <div class="filter-segmented-pill">
-                  <button class="seg-btn active" data-segment="all">All</button>
-                  <button class="seg-btn" data-segment="starred">Starred</button>
-                  <button class="seg-btn" data-segment="notes">Notes</button>
-                </div>
-
-                <div class="home-match-wrap" id="home-match-wrap" title="Match ALL selected filters or ANY selected filter" hidden>
-                  <span class="home-match-label">Match:</span>
-                  <div class="home-match-segmented">
-                    <button type="button" class="home-match-btn active" data-match="all">ALL</button>
-                    <button type="button" class="home-match-btn" data-match="any">ANY</button>
-                  </div>
-                </div>
-
-                <button id="btn-filter-reset-all" class="filter-reset-all-btn" style="display: none;">
-                  <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="1 4 1 10 7 10"/><path d="M3.51 15a9 9 0 1 0 2.13-9.36L1 10"/></svg>
-                  <span>Reset All</span>
-                </button>
-
-                <button id="btn-topics-toggle" class="topics-switch" aria-pressed="true" title="Show or hide topic filters and topic labels">
-                  <span>Topics</span><span class="sw"></span>
-                </button>
-              </div>
-
-              <!-- Active Filter Tags Row -->
-              <div id="home-filter-tags-row" class="home-filter-tags-row" style="display: none;"></div>
-            </div>
-
-            <!-- Problems Sheet Table (Matches Screenshot 3 & 4) -->
-            <div class="home-table-wrap">
-              <table class="home-problems-table">
-                <thead>
-                  <tr>
-                    <th style="width: 50px; text-align: center;">Status</th>
-                    <th style="width: 44px;">#</th>
-                    <th>Problem Name</th>
-                    <th style="width: 105px;">Difficulty</th>
-                    <th style="width: 125px;">Company</th>
-                    <th style="width: 85px;">Tests</th>
-                    <th style="width: 90px; text-align: center;">Action</th>
-                    <th style="width: 44px; text-align: center;">Notes</th>
-                    <th style="width: 44px; text-align: center;">Star</th>
-                  </tr>
-                </thead>
-                <tbody id="home-problems-tbody">
-                  <!-- Dynamically rendered rows -->
-                </tbody>
-              </table>
-              <div id="home-problems-empty" class="home-empty-notice" style="display: none;">
-                No questions match your current filters. <button id="btn-reset-home-filters" class="btn-link">Reset filters</button>
-              </div>
-            </div>
+              <div class="topic-grid" id="home-topics-grid"></div>
+            </section>
           </div>
 
-          <!-- Right Sidebar Widgets (Company cloud & Quick Access, Matches Screenshot 4) -->
-          <div class="home-sheet-sidebar">
-          <!-- Card 1: Progress Tracker -->
-          <div class="tracker-card progress-tracker-card">
-            <div class="tracker-card-head progress-card-head">
-              <div class="progress-head-title">Progress</div>
-              <button id="btn-progress-reset" class="btn-progress-reset" title="Reset Practice Progress">
-                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-                  <path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/>
-                  <path d="M3 3v5h5"/>
-                </svg>
-              </button>
-            </div>
-
-            <div class="progress-body-row">
-              <!-- Left: Interactive Horseshoe Gauge Card -->
-              <div class="progress-gauge-card" id="progress-gauge-card">
-                <div class="gauge-svg-wrap">
-                  <svg class="gauge-arc-svg" viewBox="0 0 165 140">
-                    <!-- Background track -->
-                    <path class="gauge-track-bg" d="M 44.5 103.5 A 52 52 0 1 1 120.5 103.5" fill="none" stroke-width="7.5" stroke-linecap="round" pathLength="100" />
-                    
-                    <!-- Hover Breakdown segments -->
-                    <path id="gauge-arc-easy" class="gauge-arc-segment easy" d="M 44.5 103.5 A 52 52 0 1 1 120.5 103.5" fill="none" stroke-width="7.5" stroke-linecap="round" pathLength="100" stroke-dasharray="0 100" stroke-dashoffset="0" />
-                    <path id="gauge-arc-med" class="gauge-arc-segment med" d="M 44.5 103.5 A 52 52 0 1 1 120.5 103.5" fill="none" stroke-width="7.5" stroke-linecap="round" pathLength="100" stroke-dasharray="0 100" stroke-dashoffset="0" />
-                    <path id="gauge-arc-hard" class="gauge-arc-segment hard" d="M 44.5 103.5 A 52 52 0 1 1 120.5 103.5" fill="none" stroke-width="7.5" stroke-linecap="round" pathLength="100" stroke-dasharray="0 100" stroke-dashoffset="0" />
-
-                    <!-- Default Solved arc -->
-                    <path id="gauge-arc-solved" class="gauge-arc-main" d="M 44.5 103.5 A 52 52 0 1 1 120.5 103.5" fill="none" stroke-width="7.5" stroke-linecap="round" pathLength="100" stroke-dasharray="0 100" stroke-dashoffset="0" />
-                    
-                    <!-- Default Attempted arc / dot -->
-                    <path id="gauge-arc-attempted" class="gauge-arc-attempted" d="M 44.5 103.5 A 52 52 0 1 1 120.5 103.5" fill="none" stroke-width="7.5" stroke-linecap="round" pathLength="100" stroke-dasharray="0 100" stroke-dashoffset="0" />
-                  </svg>
-
-                  <!-- Center Text Overlay -->
-                  <div class="gauge-center-content">
-                    <!-- Default State -->
-                    <div class="gauge-view-default">
-                      <div class="gauge-ratio-row">
-                        <span id="home-stat-solved-big" class="gauge-big-num">0</span>
-                        <span id="home-stat-total-denom" class="gauge-denom">/100</span>
-                      </div>
-                      <div class="gauge-solved-badge">
-                        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
-                          <polyline points="20 6 9 17 4 12"/>
-                        </svg>
-                        <span>Solved</span>
-                      </div>
-                      <div id="home-stat-attempting" class="gauge-attempting-label">0 Attempting</div>
-                    </div>
-
-                    <!-- Hover State -->
-                    <div class="gauge-view-hover">
-                      <div class="gauge-pct-row">
-                        <span id="home-stat-acc-int" class="gauge-big-num">0</span>
-                        <span id="home-stat-acc-dec" class="gauge-dec-num">.00%</span>
-                      </div>
-                      <div class="gauge-hover-title">Acceptance</div>
-                      <div id="home-stat-submissions" class="gauge-submissions-label">0 submissions</div>
-                    </div>
-                  </div>
-                </div>
+          <aside class="stack">
+            <section class="card">
+              <div class="card-head">
+                <h2>Progress</h2>
+                <button type="button" class="btn-link" data-nav="insights">Details</button>
               </div>
+              <div id="home-progress"></div>
+            </section>
 
-              <!-- Right: Stacked Difficulty Cards (Matches Screenshot 1 & Recording) -->
-              <div class="progress-diff-stack">
-                <div class="diff-card-item easy home-jump-btn" data-filter="easy" title="Click to practice Easy questions">
-                  <span class="diff-label easy">Easy</span>
-                  <span id="home-stat-easy" class="diff-count">0/34</span>
-                </div>
-                <div class="diff-card-item medium home-jump-btn" data-filter="medium" title="Click to practice Medium questions">
-                  <span class="diff-label medium">Med.</span>
-                  <span id="home-stat-medium" class="diff-count">0/39</span>
-                </div>
-                <div class="diff-card-item hard home-jump-btn" data-filter="hard" title="Click to practice Hard questions">
-                  <span class="diff-label hard">Hard</span>
-                  <span id="home-stat-hard" class="diff-count">0/27</span>
-                </div>
+            <section class="card">
+              <div class="card-head">
+                <h2>Built in the open</h2>
+                <button type="button" class="btn-link" data-nav="community">Contribute</button>
               </div>
-            </div>
-          </div>
-
-          <!-- Card 2: Streak Tracker -->
-          <div class="tracker-card streak-tracker-card">
-            <div class="tracker-card-head">
-              <div class="tracker-head-title">
-                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#ea580c" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8.5 14.5A2.5 2.5 0 0 0 11 12c0-1.38-.5-2-1-3-1.072-2.143-.224-4.054 2-6 .5 2.5 2 4.9 4 6.5 2 1.6 3 3.5 3 5.5a7 7 0 1 1-14 0c0-1.153.433-2.294 1-3a2.5 2.5 0 0 0 2.5 2.5z"/></svg>
-                <span>Streak Tracker</span>
-              </div>
-              <div class="streak-month-nav">
-                <button id="btn-streak-prev" class="streak-arrow-btn" title="Previous Month">
-                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="15 18 9 12 15 6"/></svg>
-                </button>
-                <span id="streak-month-title" class="streak-month-label">October 2026</span>
-                <button id="btn-streak-next" class="streak-arrow-btn" title="Next Month">
-                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="9 18 15 12 9 6"/></svg>
-                </button>
-              </div>
-            </div>
-
-            <!-- Calendar Days Header -->
-            <div class="streak-weekdays-row">
-              <span>MON</span>
-              <span>TUE</span>
-              <span>WED</span>
-              <span>THU</span>
-              <span>FRI</span>
-              <span>SAT</span>
-              <span>SUN</span>
-            </div>
-
-            <!-- Calendar Month Grid -->
-            <div id="streak-calendar-grid" class="streak-calendar-grid">
-              <!-- Dynamically populated days with active streak rings -->
-            </div>
-            <div id="streak-footer" class="streak-footer"></div>
-          </div>
-
-          <div class="sidebar-card community-card">
-            <div class="sidebar-card-header"><span class="sidebar-card-title">Help improve MyBench</span></div>
-            <p>Spotted a wrong test case, or have a question from your own interview prep? Add it for the next person.</p>
-            <div class="home-community-actions">
-              <button type="button" id="home-band-propose" class="btn-sm btn-primary">Propose a question</button>
-              <button type="button" id="home-band-community" class="btn-sm btn-secondary">Ways to help</button>
-            </div>
-          </div>
-
-            <!-- Search Companies Cloud Card -->
-            <div class="sidebar-card">
-              <div class="sidebar-card-header">
-                <span class="sidebar-card-title">
-                  <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 22V4a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v18Z"/><path d="M6 12H4a2 2 0 0 0-2 2v6a2 2 0 0 0 2 2h2"/><path d="M18 9h2a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2h-2"/><path d="M10 6h4"/><path d="M10 10h4"/><path d="M10 14h4"/><path d="M10 18h4"/></svg>
-                  <span>Popular Companies</span>
-                </span>
-                <button id="btn-reset-company-filter" class="btn-link-sm" style="display: none;">Reset</button>
-              </div>
-              <div class="company-search-box">
-                <input type="text" id="home-company-search-input" placeholder="Filter company tags..." class="company-mini-search" />
-              </div>
-              <div id="home-company-tags-cloud" class="company-tags-cloud">
-                <!-- Dynamically populated tags with count -->
-              </div>
-            </div>
-
-            <!-- Starred Questions Quick Access Card -->
-            <div class="sidebar-card">
-              <div class="sidebar-card-header">
-                <span class="sidebar-card-title">
-                  <svg width="15" height="15" viewBox="0 0 24 24" fill="#eab308" stroke="#eab308" stroke-width="1"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
-                  <span>Bookmarked (<span id="home-starred-count">0</span>)</span>
-                </span>
-                <button id="home-btn-view-all-starred" class="btn-link-sm">View All</button>
-              </div>
-              <div id="home-starred-list" class="home-sidebar-list">
-                <!-- Dynamically populated -->
-              </div>
-            </div>
-
-            <!-- Recent Notes Quick Access Card -->
-            <div class="sidebar-card">
-              <div class="sidebar-card-header">
-                <span class="sidebar-card-title">
-                  <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>
-                  <span>Personal Notes (<span id="home-notes-count">0</span>)</span>
-                </span>
-                <button id="home-btn-view-all-notes" class="btn-link-sm">View All</button>
-              </div>
-              <div id="home-recent-notes-list" class="home-sidebar-list">
-                <!-- Dynamically populated -->
-              </div>
-            </div>
-          </div>
+              <p class="card-note">Every question and test case is a file anyone can improve. If one confused you, saying so helps the next person.</p>
+              <div id="home-community"></div>
+              <button type="button" id="home-band-propose" class="btn-sm btn-secondary">Propose a question</button>
+            </section>
+          </aside>
         </div>
 
-        <footer class="home-footer">
+        <footer class="site-footer">
           <span>Your queries, notes and progress stay in this browser. No accounts, no tracking.</span>
           <nav aria-label="Project links">
             <a href="https://github.com/vipulSP2108/MyBench" target="_blank" rel="noopener">GitHub</a>
             <a href="https://github.com/vipulSP2108/MyBench/issues" target="_blank" rel="noopener">Issues</a>
-            <a href="https://github.com/vipulSP2108/MyBench/blob/main/CONTRIBUTING.md" target="_blank" rel="noopener">Contribute</a>
+            <a href="https://github.com/vipulSP2108/MyBench/blob/main/CONTRIBUTING.md" target="_blank" rel="noopener">Contribution guide</a>
             <a href="https://github.com/vipulSP2108/MyBench/blob/main/LICENSE" target="_blank" rel="noopener">Non-commercial license</a>
           </nav>
         </footer>
       </div>
     </div>
 
-    <!-- ================= VIEW: INSIGHTS ================= -->
-    <div id="view-insights" class="view-panel">
-      <div class="ins-wrap">
+    <!-- ================= VIEW: PROBLEMS ================= -->
+    <div id="view-problems" class="view-panel">
+      <div class="page">
         <div class="page-head">
           <div>
-            <h1 class="ins-title">Your progress</h1>
-            <p class="ins-sub" id="ins-sub"></p>
+            <h1>Problems</h1>
+            <p>Filter by topic, difficulty or company, then solve in the browser.</p>
           </div>
-          <button type="button" id="ins-continue" class="btn-md btn-primary">Continue practicing</button>
-        </div>
-        <div class="ins-stats" id="ins-stats"></div>
-        <div class="ins-grid">
-          <div class="ins-card"><h3>Topic mastery <small style="font-weight:400;color:var(--text-dark-muted)">(click to practice)</small></h3><div id="ins-topics"></div></div>
-          <div class="ins-card"><h3>By difficulty</h3><div id="ins-diff"></div><h3 style="margin-top:20px">Top companies</h3><div id="ins-companies"></div></div>
-        </div>
-        <div class="ins-card wide">
-          <div class="ins-card-head">
-            <h3>Activity in the last year</h3>
-            <span class="ins-legend">Less <i></i><i class="l1"></i><i class="l2"></i><i class="l3"></i> More</span>
+          <div class="page-actions">
+            <button type="button" id="btn-pick-randomly" class="btn-md btn-secondary" title="Open a random question from these results">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 3h5v5M4 20 21 3M21 16v5h-5M15 15l6 6M4 4l5 5"/></svg>
+              Surprise me
+            </button>
           </div>
-          <div class="ins-heat-scroll" id="ins-heat-scroll"><div class="ins-heat" id="ins-heat"></div></div>
         </div>
-        <div class="ins-card wide"><h3>Suggested next</h3><div class="ins-next" id="ins-next"></div></div>
+
+        <div class="problems-layout">
+          <div class="filters-scrim" id="filters-scrim"></div>
+          <aside class="filters" id="problems-filters" aria-label="Filters">
+            <div class="filters-head">
+              <h2>Filters</h2>
+              <button type="button" id="btn-filters-close" class="btn-sm btn-primary">Show results</button>
+            </div>
+            <label class="check-line"><input type="checkbox" id="btn-topics-toggle"> Show topic labels in the list</label>
+            <div class="match-box">
+              <div class="match-row">
+                <span class="eyebrow">Match</span>
+                <div class="seg" role="group" aria-label="How filters combine">
+                  <button type="button" class="home-match-btn active" data-match="all">All</button>
+                  <button type="button" class="home-match-btn" data-match="any">Any</button>
+                </div>
+              </div>
+              <p class="match-help" id="home-match-help" aria-live="polite"></p>
+            </div>
+            <fieldset>
+              <legend class="eyebrow">Status</legend>
+              <label class="facet"><input type="checkbox" value="solved" class="filter-cb-status"><span>Solved</span><em data-count="status-solved"></em></label>
+              <label class="facet"><input type="checkbox" value="attempted" class="filter-cb-status"><span>Attempted</span><em data-count="status-attempted"></em></label>
+              <label class="facet"><input type="checkbox" value="unsolved" class="filter-cb-status"><span>Not started</span><em data-count="status-unsolved"></em></label>
+            </fieldset>
+            <fieldset>
+              <legend class="eyebrow">Difficulty</legend>
+              <label class="facet"><input type="checkbox" value="easy" class="filter-cb-diff"><span class="diff easy">Easy</span><em data-count="diff-easy"></em></label>
+              <label class="facet"><input type="checkbox" value="medium" class="filter-cb-diff"><span class="diff medium">Medium</span><em data-count="diff-medium"></em></label>
+              <label class="facet"><input type="checkbox" value="hard" class="filter-cb-diff"><span class="diff hard">Hard</span><em data-count="diff-hard"></em></label>
+            </fieldset>
+            <fieldset>
+              <legend class="eyebrow">Topic</legend>
+              <div id="problems-topics" class="facet-chips"></div>
+            </fieldset>
+            <fieldset>
+              <legend class="eyebrow">Company</legend>
+              <input type="text" id="menu-search-companies" placeholder="Find a company" aria-label="Find a company">
+              <div id="menu-company-list" class="facet-scroll"></div>
+            </fieldset>
+          </aside>
+
+          <section class="problems-main" aria-label="Results">
+            <div class="problems-toolbar">
+              <div class="search-field">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+                <input type="text" id="home-sheet-search" placeholder="Search title, topic or company" aria-label="Search problems">
+                <kbd class="kbd">/</kbd>
+              </div>
+              <select id="home-sort" aria-label="Sort problems">
+                <option value="default">By number</option>
+                <option value="difficulty-asc">Easiest first</option>
+                <option value="difficulty-desc">Hardest first</option>
+                <option value="title">Title A–Z</option>
+                <option value="company">Company A–Z</option>
+                <option value="unsolved">Unsolved first</option>
+              </select>
+              <button type="button" id="btn-filters-open" class="btn-md btn-secondary">Filters <span class="nav-count" id="filters-count" hidden></span></button>
+            </div>
+
+            <div class="problems-sub">
+              <div class="seg" aria-label="Collection">
+                <button type="button" class="seg-btn active" data-segment="all">All</button>
+                <button type="button" class="seg-btn" data-segment="starred">Saved</button>
+                <button type="button" class="seg-btn" data-segment="notes">With notes</button>
+              </div>
+              <span class="card-note" id="home-sheet-counter" role="status">100 problems</span>
+            </div>
+
+            <div class="active-filters" id="home-filter-tags-row" hidden></div>
+
+            <ol class="problem-list" id="home-problems-tbody">
+              <li class="problem-row"><span></span><span></span><span><span class="skeleton" style="width: 60%"></span></span></li>
+              <li class="problem-row"><span></span><span></span><span><span class="skeleton" style="width: 45%"></span></span></li>
+              <li class="problem-row"><span></span><span></span><span><span class="skeleton" style="width: 70%"></span></span></li>
+            </ol>
+            <div class="empty" id="home-problems-empty" hidden>
+              <h3>No problems match</h3>
+              <p>Loosen a filter or search for something else.</p>
+              <button type="button" id="btn-reset-home-filters" class="btn-md btn-secondary">Reset filters</button>
+            </div>
+          </section>
+        </div>
       </div>
     </div>
 
-    <!-- ================= VIEW 3: ALL NOTES HUB ================= -->
-    <div id="view-notes" class="view-panel">
-      <div class="notes-hub-container">
-        <div class="notes-hub-header page-head">
+    <!-- ================= VIEW: PROGRESS ================= -->
+    <div id="view-insights" class="view-panel">
+      <div class="page">
+        <div class="page-head">
           <div>
-            <h1 class="notes-hub-title">Your notes</h1>
-            <p class="notes-hub-subtitle">Approaches and takeaways you saved, ready to review before an interview. Stored only in this browser.</p>
+            <h1>Progress</h1>
+            <p id="ins-sub"></p>
           </div>
-          <div class="notes-hub-actions">
-            <input type="text" id="notes-search-input" class="notes-search-box" placeholder="Search notes, titles or companies" aria-label="Search notes" />
+          <div class="page-actions">
+            <button type="button" id="ins-continue" class="btn-md btn-primary">Continue practicing</button>
           </div>
         </div>
 
-        <div id="notes-hub-grid" class="notes-hub-grid">
-          <!-- Rendered dynamically -->
+        <div class="stack">
+          <div class="stat-row" id="ins-stats"></div>
+
+          <section class="card">
+            <div class="card-head">
+              <h2>Activity</h2>
+              <span class="heat-legend" aria-hidden="true">Less <i></i><i class="l1"></i><i class="l2"></i><i class="l3"></i> More</span>
+            </div>
+            <div class="heat-scroll" id="ins-heat-scroll">
+              <div class="heat-months" id="ins-months" aria-hidden="true"></div>
+              <div class="heat" id="ins-heat" role="img"></div>
+            </div>
+            <p class="card-note" id="ins-heat-note"></p>
+          </section>
+
+          <div class="two-col">
+            <section class="card">
+              <div class="card-head"><h2>Topics</h2><span class="card-note">Weakest first</span></div>
+              <div id="ins-topics"></div>
+            </section>
+            <div class="stack">
+              <section class="card">
+                <div class="card-head"><h2>Difficulty</h2></div>
+                <div id="ins-diff"></div>
+              </section>
+              <section class="card">
+                <div class="card-head"><h2>Companies</h2><span class="card-note">Most questions</span></div>
+                <div id="ins-companies"></div>
+              </section>
+            </div>
+          </div>
+
+          <section aria-labelledby="ins-next-title">
+            <h2 class="section-title" id="ins-next-title">Suggested next</h2>
+            <div class="next-list" id="ins-next"></div>
+          </section>
+
+          <section class="card">
+            <div class="card-head"><h2>Solved</h2><span class="card-note" id="ins-history-count"></span></div>
+            <div id="ins-history"></div>
+          </section>
         </div>
       </div>
     </div>
 
-    <!-- ================= VIEW: COMMUNITY ================= -->
+    <!-- ================= VIEW: LIBRARY ================= -->
+    <div id="view-notes" class="view-panel">
+      <div class="page narrow">
+        <div class="page-head">
+          <div>
+            <h1>Library</h1>
+            <p>Questions you saved, notes you wrote and queries in progress. Stored only in this browser.</p>
+          </div>
+        </div>
+
+        <div class="library-bar">
+          <div class="seg" aria-label="Library section">
+            <button type="button" class="library-tab" data-library="saved">Saved <span class="nav-count" data-library-count="saved"></span></button>
+            <button type="button" class="library-tab" data-library="notes">Notes <span class="nav-count" data-library-count="notes"></span></button>
+            <button type="button" class="library-tab" data-library="drafts">Drafts <span class="nav-count" data-library-count="drafts"></span></button>
+          </div>
+          <div class="search-field">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+            <input type="text" id="notes-search-input" placeholder="Search your library" aria-label="Search your library">
+          </div>
+        </div>
+
+        <div id="notes-hub-grid" class="library-list"></div>
+      </div>
+    </div>
+
+    <!-- ================= VIEW: CONTRIBUTE ================= -->
     <div id="view-community" class="view-panel">
-      <div class="com-wrap">
-        <header class="com-head">
-          <h1 class="com-title">Practice here. Leave it better.</h1>
-          <p class="com-sub">MyBench is open source. All <span id="community-total">100</span> questions, their test cases and the checker are public files that anyone can improve. You don't need to be an expert: if a question confused you, saying so helps the next person.</p>
-          <div class="com-head-links">
-            <a class="btn-lg btn-primary" href="https://github.com/vipulSP2108/MyBench" target="_blank" rel="noopener">View on GitHub</a>
-            <a class="btn-lg btn-secondary" href="https://github.com/vipulSP2108/MyBench/blob/main/CONTRIBUTING.md" target="_blank" rel="noopener">Contribution guide</a>
+      <div class="page">
+        <header class="page-head">
+          <div>
+            <h1>Practice here. Leave it better.</h1>
+            <p>All <span id="community-total">100</span> questions, their test cases and the checker are public files anyone can improve. If a question confused you, saying so helps the next person.</p>
+          </div>
+          <div class="page-actions">
+            <a class="btn-md btn-secondary" href="https://github.com/vipulSP2108/MyBench/blob/main/CONTRIBUTING.md" target="_blank" rel="noopener">Contribution guide</a>
+            <a class="btn-md btn-secondary" href="https://github.com/vipulSP2108/MyBench" target="_blank" rel="noopener">View on GitHub</a>
           </div>
         </header>
 
-        <h2 class="com-h2">Ways to help</h2>
-        <div class="com-paths">
-          <button class="com-path" id="btn-path-practice">
-            <span class="com-path-time">2 minutes</span>
-            <strong>Report a problem</strong>
-            <span>Solve a question, then use "Improve this question" under its description.</span>
-          </button>
-          <button class="com-path" id="btn-path-propose">
-            <span class="com-path-time">15 minutes</span>
-            <strong>Propose a question</strong>
-            <span>Write it below, run your solution, and share it. No git needed.</span>
-          </button>
-          <a class="com-path" href="https://github.com/vipulSP2108/MyBench/issues?q=is%3Aissue+is%3Aopen+label%3A%22good+first+issue%22" target="_blank" rel="noopener">
-            <span class="com-path-time">An evening</span>
-            <strong>Take a good first issue</strong>
-            <span>Beginner-friendly tasks. Comment on one to claim it.</span>
-          </a>
-          <a class="com-path" href="https://github.com/vipulSP2108/MyBench/issues" target="_blank" rel="noopener">
-            <span class="com-path-time">Ongoing</span>
-            <strong>Improve the platform</strong>
-            <span>Interface, engine compatibility, accessibility and docs.</span>
-          </a>
-        </div>
-
-        <div class="com-cols">
-          <section class="com-card">
-            <h2 class="com-h2">Where the question bank is thin</h2>
-            <p class="com-note">Questions per topic, fewest first. Click a topic to start a proposal for it.</p>
-            <div id="community-coverage"></div>
+        <div class="stack com-stack">
+          <section aria-labelledby="com-paths-title">
+            <h2 class="section-title" id="com-paths-title">Pick a way to help</h2>
+            <div class="com-paths">
+              <button type="button" class="com-path" id="btn-path-practice">
+                <span class="eyebrow">2 minutes</span>
+                <strong>Report a problem</strong>
+                <span class="com-path-text">Open a question and choose "Improve this question" under its description.</span>
+                <span class="com-path-go">Open a question &rarr;</span>
+              </button>
+              <button type="button" class="com-path" id="btn-path-propose">
+                <span class="eyebrow">15 minutes</span>
+                <strong>Propose a question</strong>
+                <span class="com-path-text">Write it here, run your solution, then share it. No git needed.</span>
+                <span class="com-path-go">Start writing &darr;</span>
+              </button>
+              <a class="com-path" href="https://github.com/vipulSP2108/MyBench/issues?q=is%3Aissue+is%3Aopen+label%3A%22good+first+issue%22" target="_blank" rel="noopener">
+                <span class="eyebrow">An evening</span>
+                <strong>Take a first issue</strong>
+                <span class="com-path-text">Tasks labelled for newcomers. Comment on one to claim it.</span>
+                <span class="com-path-go">Browse good first issues &#8599;</span>
+              </a>
+              <a class="com-path" href="https://github.com/vipulSP2108/MyBench/issues" target="_blank" rel="noopener">
+                <span class="eyebrow">Ongoing</span>
+                <strong>Improve the platform</strong>
+                <span class="com-path-text">Interface, engine compatibility, accessibility and docs.</span>
+                <span class="com-path-go">See open issues &#8599;</span>
+              </a>
+            </div>
           </section>
-          <section class="com-card">
-            <h2 class="com-h2">From idea to live question</h2>
-            <ol class="com-steps">
-              <li><strong>Share it</strong><span>Open an issue with your question, or fork the repository.</span></li>
-              <li><strong>Add edge cases</strong><span>Easy needs 4 test cases, Medium 5, Hard 6, including an empty result.</span></li>
-              <li><strong>Check it</strong><span><code>python3 test_quality_gates.py</code> and <code>python3 cli.py validate-all</code></span></li>
-              <li><strong>Open a pull request</strong><span>Once merged, it is published to the live site.</span></li>
-            </ol>
+
+          <section class="card" id="community-history" hidden>
+            <div class="card-head">
+              <h2>Taken to GitHub from this browser</h2>
+              <button type="button" class="btn-link" id="com-history-clear">Clear list</button>
+            </div>
+            <ul class="com-history" id="com-history-list"></ul>
+            <p class="card-note">This list stays on this device. MyBench can't tell whether you posted these.</p>
           </section>
+
+          <div class="two-col">
+            <section class="card">
+              <div class="card-head">
+                <h2>Contributors</h2>
+                <a class="btn-link" href="https://github.com/vipulSP2108/MyBench/graphs/contributors" target="_blank" rel="noopener">On GitHub</a>
+              </div>
+              <div id="community-people" aria-live="polite"><span class="skeleton"></span><span class="skeleton"></span></div>
+            </section>
+            <section class="card">
+              <div class="card-head">
+                <h2>Recent changes</h2>
+                <a class="btn-link" href="https://github.com/vipulSP2108/MyBench/commits/main" target="_blank" rel="noopener">All commits</a>
+              </div>
+              <div id="community-recent" aria-live="polite"><span class="skeleton"></span><span class="skeleton"></span></div>
+            </section>
+          </div>
+
+          <div class="com-layout">
+            <section class="card" id="community-builder">
+              <div class="card-head">
+                <h2>Question builder</h2>
+                <div class="com-head-links">
+                  <button type="button" class="btn-link" id="pq-example">Fill with an example</button>
+                  <button type="button" class="btn-link" id="pq-clear">Clear</button>
+                </div>
+              </div>
+              <p class="card-note">Your draft is saved in this browser. Nothing is shared until you post it on GitHub. Only propose questions you wrote or have the right to share.</p>
+
+              <form id="pq-form" class="pq-form" autocomplete="off">
+                <div class="pq-row">
+                  <label class="pq-field grow"><span>Title</span><input id="pq-title" type="text" maxlength="80" placeholder="Repeat Buyers"></label>
+                  <label class="pq-field"><span>Difficulty</span>
+                    <select id="pq-difficulty"><option>Easy</option><option>Medium</option><option>Hard</option></select>
+                  </label>
+                </div>
+                <div class="pq-row">
+                  <label class="pq-field grow"><span>Company <em>optional</em></span><input id="pq-company" type="text" maxlength="40" placeholder="General"></label>
+                  <label class="pq-field grow"><span>Tags <em>comma separated</em></span><input id="pq-tags" type="text" placeholder="join, window-function"></label>
+                </div>
+                <label class="pq-field"><span>Problem statement</span><textarea id="pq-statement" rows="4" placeholder="What should the query return? Name the columns and the ordering."></textarea></label>
+                <label class="pq-field"><span>Tables and sample rows</span>
+                  <small>One block per table: <code>name: column TYPE, column TYPE</code>, then one row per line. Leave a blank line between tables.</small>
+                  <textarea id="pq-tables" class="mono" rows="6" spellcheck="false" placeholder="orders: order_id INT, customer_id INT, order_date DATE&#10;1, 10, 2026-01-05&#10;2, 10, 2026-02-11"></textarea>
+                </label>
+                <label class="pq-field"><span>Reference solution <em>MySQL 8.0</em></span><textarea id="pq-sql" class="mono" rows="6" spellcheck="false" placeholder="SELECT ..."></textarea></label>
+                <label class="check-line"><input id="pq-order" type="checkbox"> Row order matters when checking answers</label>
+                <div class="pq-actions">
+                  <button type="submit" id="pq-run" class="btn-lg btn-primary">Run solution</button>
+                  <span class="card-note" id="pq-hint">Sharing options appear once your solution runs.</span>
+                </div>
+              </form>
+
+              <div id="pq-result" class="pq-result" role="status" hidden></div>
+              <div id="pq-share" class="pq-actions" hidden>
+                <button type="button" id="pq-issue" class="btn-lg btn-primary">Propose on GitHub</button>
+                <button type="button" id="pq-download" class="btn-lg btn-secondary">Download JSON</button>
+                <button type="button" id="pq-copy" class="btn-lg btn-secondary">Copy JSON</button>
+              </div>
+            </section>
+
+            <aside class="stack">
+              <section class="card">
+                <div class="card-head"><h2>Where help is needed</h2></div>
+                <p class="card-note">Questions per topic, fewest first. Pick one to tag your proposal with it.</p>
+                <div id="community-coverage"></div>
+              </section>
+              <section class="card">
+                <div class="card-head"><h2>From idea to live question</h2></div>
+                <ol class="com-steps">
+                  <li><strong>Share it</strong><span>Open an issue with your question, or fork the repository.</span></li>
+                  <li><strong>Add edge cases</strong><span>Easy needs 4 test cases, Medium 5, Hard 6, including an empty result.</span></li>
+                  <li><strong>Check it</strong><span><code>python3 test_quality_gates.py</code> and <code>python3 cli.py validate-all</code></span></li>
+                  <li><strong>Open a pull request</strong><span>Once merged, it is published to the live site.</span></li>
+                </ol>
+              </section>
+            </aside>
+          </div>
         </div>
-
-        <section class="com-card" id="community-builder">
-          <div class="com-card-head">
-            <h2 class="com-h2">Question builder</h2>
-            <div>
-              <button type="button" class="btn-link-sm" id="pq-example">Fill with an example</button>
-              <button type="button" class="btn-link-sm" id="pq-clear">Clear</button>
-            </div>
-          </div>
-          <p class="com-note">Your draft is saved in this browser. Nothing is shared until you post it on GitHub. Only propose questions you wrote or have the right to share.</p>
-
-          <form id="pq-form" class="pq-form" autocomplete="off">
-            <div class="pq-row">
-              <label class="pq-field grow"><span>Title</span><input id="pq-title" type="text" maxlength="80" placeholder="Repeat Buyers"></label>
-              <label class="pq-field"><span>Difficulty</span>
-                <select id="pq-difficulty"><option>Easy</option><option>Medium</option><option>Hard</option></select>
-              </label>
-            </div>
-            <div class="pq-row">
-              <label class="pq-field grow"><span>Company (optional)</span><input id="pq-company" type="text" maxlength="40" placeholder="General"></label>
-              <label class="pq-field grow"><span>Tags, comma separated</span><input id="pq-tags" type="text" placeholder="join, window-function"></label>
-            </div>
-            <label class="pq-field"><span>Problem statement</span><textarea id="pq-statement" rows="4" placeholder="What should the query return? Name the columns and the ordering."></textarea></label>
-            <label class="pq-field"><span>Tables and sample rows</span>
-              <small>One block per table: <code>name: column TYPE, column TYPE</code>, then one row per line. Leave a blank line between tables.</small>
-              <textarea id="pq-tables" class="mono" rows="6" spellcheck="false" placeholder="orders: order_id INT, customer_id INT, order_date DATE&#10;1, 10, 2026-01-05&#10;2, 10, 2026-02-11"></textarea>
-            </label>
-            <label class="pq-field"><span>Reference solution (MySQL 8.0)</span><textarea id="pq-sql" class="mono" rows="6" spellcheck="false" placeholder="SELECT ..."></textarea></label>
-            <label class="pq-check"><input id="pq-order" type="checkbox"> Row order matters when checking answers</label>
-            <div class="pq-actions">
-              <button type="submit" id="pq-run" class="btn-lg btn-primary">Run solution</button>
-            </div>
-          </form>
-
-          <div id="pq-result" class="pq-result" role="status" hidden></div>
-          <div id="pq-share" class="pq-actions" hidden>
-            <button type="button" id="pq-issue" class="btn-lg btn-primary">Propose on GitHub</button>
-            <button type="button" id="pq-download" class="btn-lg btn-secondary">Download JSON</button>
-            <button type="button" id="pq-copy" class="btn-lg btn-secondary">Copy JSON</button>
-          </div>
-        </section>
       </div>
     </div>
-
-    <!-- ================= VIEW 4: SETTINGS VIEW ================= -->
+    <!-- ================= VIEW: SETTINGS ================= -->
     <div id="view-settings" class="view-panel">
-      <div class="settings-container">
-        <div class="settings-header">
-          <h1 class="settings-title">Settings</h1>
-          <p class="settings-subtitle">Editor, shortcuts and your saved data.</p>
+      <div class="page narrow">
+        <div class="page-head">
+          <div>
+            <h1>Settings</h1>
+            <p>Changes apply immediately and stay in this browser.</p>
+          </div>
         </div>
 
         <div class="settings-layout">
           <nav class="settings-nav" aria-label="Settings sections">
-            <button type="button" data-section="settings-editor" class="active">Editor and display</button>
-            <button type="button" data-section="settings-shortcuts">Keyboard shortcuts</button>
-            <button type="button" data-section="settings-storage">Storage</button>
-            <button type="button" data-section="settings-backup">Backup and restore</button>
+            <button type="button" data-section="settings-appearance" class="active">Appearance</button>
+            <button type="button" data-section="settings-editor">Editor</button>
+            <button type="button" data-section="settings-practice">Practice</button>
+            <button type="button" data-section="settings-shortcuts">Shortcuts</button>
+            <button type="button" data-section="settings-data">Your data</button>
           </nav>
-        <div class="settings-cards-list">
-          <!-- Display & Content Preferences -->
-          <div class="settings-card" id="settings-editor">
-            <div class="settings-card-header">
-              <h3 style="display: flex; align-items: center; gap: 8px;">
-                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="13.5" cy="6.5" r=".5" fill="currentColor"/><circle cx="17.5" cy="10.5" r=".5" fill="currentColor"/><circle cx="8.5" cy="7.5" r=".5" fill="currentColor"/><circle cx="6.5" cy="12.5" r=".5" fill="currentColor"/><path d="M12 2C6.5 2 2 6.5 2 12s4.5 10 10 10c.926 0 1.648-.746 1.648-1.688 0-.437-.18-.835-.437-1.125-.29-.289-.438-.652-.438-1.125a1.64 1.64 0 0 1 1.668-1.668h1.996c3.051 0 5.555-2.503 5.555-5.554C21.965 6.012 17.461 2 12 2z"/></svg>
-                <span>Display & Content Preferences</span>
-              </h3>
-              <p>Control what details are displayed on problem statements.</p>
-            </div>
-            <div class="settings-card-body">
-              <div class="setting-row">
-                <div class="setting-info">
-                  <label for="setting-attempt-trigger">Mark Question as Attempted</label>
-                  <span class="setting-desc">Choose when a problem is marked as Attempted: on First Run (default), only on Submit, or as soon as Opened.</span>
-                </div>
-                <div class="setting-control" style="display: flex; flex-direction: column; align-items: flex-end; gap: 6px;">
-                  <select id="setting-attempt-trigger" class="control-select">
-                    <option value="run" selected>On First Run (Default)</option>
-                    <option value="submit">On First Submit Only</option>
-                    <option value="open">When Question is Opened</option>
-                  </select>
-                  <button type="button" id="btn-reset-attempted" class="btn-sm btn-ghost" style="font-size: 0.72rem; padding: 2px 8px; color: var(--text-dark-muted);" title="Clear all attempted tags to start fresh">
-                    Reset Attempted List
-                  </button>
-                </div>
-              </div>
 
-              <div class="setting-row">
-                <div class="setting-info">
-                  <label for="setting-auto-start-timer">Auto-start Stopwatch on Question Open</label>
-                  <span class="setting-desc">Automatically start counting when opening a question. When off, click the stopwatch icon to start whenever you are ready.</span>
-                </div>
-                <div class="setting-control">
-                  <label class="toggle-switch">
-                    <input type="checkbox" id="setting-auto-start-timer" />
-                    <span class="slider"></span>
-                  </label>
-                </div>
-              </div>
-
-              <div class="setting-row">
-                <div class="setting-info">
-                  <label for="setting-theme">Theme Mode</label>
-                  <span class="setting-desc">Switch between Clean Light Mode and Focused Dark Mode.</span>
-                </div>
-                <div class="setting-control">
-                  <select id="setting-theme" class="control-select">
-                    <option value="light">Light Mode</option>
-                    <option value="dark">Dark Mode</option>
-                  </select>
-                </div>
-              </div>
-
-              <div class="setting-row">
-                <div class="setting-info">
-                  <label for="setting-code-theme">Editor Syntax Color Style</label>
-                  <span class="setting-desc">Choose between Light Syntax, Green Syntax, or Dark Syntax editor color styles.</span>
-                </div>
-                <div class="setting-control">
-                  <select id="setting-code-theme" class="control-select">
-                    <option value="light-syntax">Light Syntax (Charcoal & Blue/Green Accent)</option>
-                    <option value="green-syntax">Green Syntax (Midnight Navy & Teal Accent)</option>
-                    <option value="dark-syntax">Dark Syntax (Classic Purple)</option>
-                  </select>
-                </div>
-              </div>
-
-              <div class="setting-row">
-                <div class="setting-info">
-                  <label for="setting-plain-mode">Interview Mode (Plain Monochrome)</label>
-                  <span class="setting-desc">Disables syntax coloring (Pure White text in Dark Mode, Pure Black in Light Mode) to test yourself without color hints.</span>
-                </div>
-                <div class="setting-control">
-                  <label class="toggle-switch">
-                    <input type="checkbox" id="setting-plain-mode" />
-                    <span class="slider"></span>
-                  </label>
-                </div>
-              </div>
-
-              <div class="setting-row">
-                <div class="setting-info">
-                  <label for="setting-show-tags">Show Topic Tags in Problem Header</label>
-                  <span class="setting-desc">Show or hide detailed tags like "date-manipulation", "ecommerce", "healthcare" in problem title bar.</span>
-                </div>
-                <div class="setting-control">
-                  <label class="toggle-switch">
-                    <input type="checkbox" id="setting-show-tags" />
-                    <span class="slider"></span>
-                  </label>
-                </div>
-              </div>
-
-              <div class="setting-row">
-                <div class="setting-info">
-                  <label for="setting-font-size">Editor Font Size</label>
-                  <span class="setting-desc">Adjust CodeMirror editor font scale.</span>
-                </div>
-                <div class="setting-control">
-                  <select id="setting-font-size" class="control-select">
-                    <option value="12px">12 px (Compact)</option>
-                    <option value="13px">13 px</option>
-                    <option value="14px" selected>14 px (Default)</option>
-                    <option value="15px">15 px</option>
-                    <option value="16px">16 px (Large)</option>
-                  </select>
-                </div>
-              </div>
-
-              <div class="setting-row">
-                <div class="setting-info">
-                  <label for="setting-auto-format">Auto-uppercase SQL Keywords</label>
-                  <span class="setting-desc">Capitalize keywords like SELECT, FROM, WHERE automatically when formatting.</span>
-                </div>
-                <div class="setting-control">
-                  <label class="toggle-switch">
-                    <input type="checkbox" id="setting-auto-format" checked />
-                    <span class="slider"></span>
-                  </label>
-                </div>
-              </div>
-
-              <div class="setting-row">
-                <div class="setting-info">
-                  <label for="setting-autocomplete-mode">Editor Autocomplete Mode</label>
-                  <span class="setting-desc">Choose completion behavior: Standard (SQL keywords & functions like CONCAT), OA / Exam mode (only suggests words already typed in editor), or Off.</span>
-                </div>
-                <div class="setting-control">
-                  <select id="setting-autocomplete-mode" class="control-select">
-                    <option value="standard" selected>Standard (Keywords, Functions & Schemas)</option>
-                    <option value="editor_only">OA / Exam Mode (Only words in editor)</option>
-                    <option value="off">Off (Disabled)</option>
-                  </select>
-                </div>
-              </div>
-            </div>
-          </div>
-
-          <!-- Keyboard Shortcuts Section -->
-          <div class="settings-card" id="settings-shortcuts">
-            <div class="settings-card-header">
-              <h3 style="display: flex; align-items: center; gap: 8px;">
-                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="4" width="20" height="16" rx="2" ry="2"/><line x1="6" y1="8" x2="6" y2="8"/><line x1="10" y1="8" x2="10" y2="8"/><line x1="14" y1="8" x2="14" y2="8"/><line x1="18" y1="8" x2="18" y2="8"/><line x1="6" y1="12" x2="6" y2="12"/><line x1="18" y1="12" x2="18" y2="12"/><line x1="9" y1="16" x2="15" y2="16"/></svg>
-                <span>Keyboard Shortcuts</span>
-              </h3>
-              <p>Configure keys to run tests and baseline preview.</p>
-            </div>
-            <div class="settings-card-body">
-              <div class="setting-row">
-                <div class="setting-info">
-                  <label for="setting-shortcut-run">Submit / Run Tests</label>
-                  <span class="setting-desc">Validates query against all hidden normal, edge, and volume cases.</span>
-                </div>
-                <div class="setting-control">
-                  <select id="setting-shortcut-run" class="control-select">
-                    <option value="cmd-enter">Cmd / Ctrl + Enter (Default)</option>
-                    <option value="shift-enter">Shift + Enter</option>
-                    <option value="cmd-s">Cmd / Ctrl + S</option>
-                  </select>
-                </div>
-              </div>
-
-              <div class="setting-row">
-                <div class="setting-info">
-                  <label for="setting-shortcut-preview">Run Baseline Preview</label>
-                  <span class="setting-desc">Quick test against sample input data only without executing full test suites.</span>
-                </div>
-                <div class="setting-control">
-                  <select id="setting-shortcut-preview" class="control-select">
-                    <option value="cmd-quote">Cmd / Ctrl + ' (Quote)</option>
-                    <option value="cmd-b">Cmd / Ctrl + B</option>
-                    <option value="alt-enter">Alt + Enter</option>
-                  </select>
-                </div>
-              </div>
-
-              <div class="setting-row">
-                <div class="setting-info">
-                  <span>Toggle Question Bank Drawer</span>
-                  <span class="setting-desc">Open or close the left problem list.</span>
-                </div>
-                <div class="setting-control">
-                  <kbd class="shortcut-kbd">Alt + Q</kbd>
-                </div>
-              </div>
-
-              <div class="setting-row">
-                <div class="setting-info">
-                  <span>Previous / Next Question</span>
-                  <span class="setting-desc">Navigate questions in current filtered & sorted order.</span>
-                </div>
-                <div class="setting-control">
-                  <kbd class="shortcut-kbd">Alt + [</kbd> <span style="margin: 0 4px; color: var(--text-muted);">/</span> <kbd class="shortcut-kbd">Alt + ]</kbd>
-                </div>
-              </div>
-
-              <div class="setting-row">
-                <div class="setting-info">
-                  <span>Toggle Comment (Selection or Line)</span>
-                  <span class="setting-desc">Comment or uncomment code with SQL single-line prefix (--).</span>
-                </div>
-                <div class="setting-control">
-                  <kbd class="shortcut-kbd">Cmd / Ctrl + /</kbd>
-                </div>
-              </div>
-
-              <div class="setting-row">
-                <div class="setting-info">
-                  <span>Trigger Autocomplete</span>
-                  <span class="setting-desc">Trigger SQL keywords, functions, or editor words completion menu.</span>
-                </div>
-                <div class="setting-control">
-                  <kbd class="shortcut-kbd">Ctrl + Space</kbd>
-                </div>
-              </div>
-            </div>
-          </div>
-
-          <!-- Browser Storage & Health -->
-          <div class="settings-card" id="settings-storage">
-            <div class="settings-card-header">
-              <div style="display: flex; justify-content: space-between; align-items: center;">
-                <h3 style="display: flex; align-items: center; gap: 8px;">
-                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 12H2"/><path d="M5.45 5.11 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z"/><line x1="6" y1="16" x2="6.01" y2="16"/><line x1="10" y1="16" x2="10.01" y2="16"/></svg>
-                  <span>Browser Storage & Health</span>
-                </h3>
-                <span id="storage-status-badge" class="badge-tag-rec" style="font-size: 11px;">Healthy</span>
-              </div>
-              <p>Live measurement of browser LocalStorage consumed by your saved SQL drafts, notes, and progress.</p>
-            </div>
-            <div class="settings-card-body">
-              <!-- Visual Storage Bar -->
-              <div class="storage-meter-section">
-                <div class="storage-meter-header">
-                  <span class="storage-meter-title">Browser LocalStorage Quota Allocation</span>
-                  <span class="storage-meter-values">
-                    <span style="color: #38bdf8; font-weight: 500;">Used: <strong id="storage-used-text">0.0 KB</strong> (<span id="storage-used-pct">0.0%</span>)</span>
-                    <span style="margin: 0 6px; opacity: 0.35;">•</span>
-                    <span style="color: #10b981; font-weight: 500;">Free: <strong id="storage-free-text">5.0 MB</strong> (<span id="storage-free-pct-head">100.0%</span>)</span>
-                    <span style="margin: 0 6px; opacity: 0.35;">•</span>
-                    <span style="color: var(--text-dark-muted);">Total Quota: <strong>5.0 MB</strong></span>
-                  </span>
-                </div>
-                <div class="storage-meter-bar-wrap">
-                  <div class="storage-meter-bar" id="storage-meter-bar">
-                    <div class="storage-meter-seg storage-seg-drafts" id="seg-drafts" title="SQL Query Drafts" style="width: 0%;"></div>
-                    <div class="storage-meter-seg storage-seg-notes" id="seg-notes" title="Personal Notes" style="width: 0%;"></div>
-                    <div class="storage-meter-seg storage-seg-progress" id="seg-progress" title="Progress & History" style="width: 0%;"></div>
-                    <div class="storage-meter-seg storage-seg-cache" id="seg-cache" title="Offline Questions Cache" style="width: 0%;"></div>
-                    <div class="storage-meter-seg storage-seg-settings" id="seg-settings" title="Settings & UI" style="width: 0%;"></div>
-                    <div class="storage-meter-seg storage-seg-free" id="seg-free" title="Available Free Space" style="width: 100%;"></div>
-                  </div>
-                </div>
-              </div>
-
-              <!-- Storage Breakdown Cards -->
-              <div class="storage-breakdown-grid">
-                <div class="storage-breakdown-card">
-                  <div class="storage-card-header">
-                    <span class="storage-card-dot dot-drafts"></span>
-                    <span class="storage-card-title">SQL Query Drafts</span>
-                  </div>
-                  <div class="storage-card-metric" id="storage-drafts-size">0.0 KB</div>
-                  <div class="storage-card-sub" id="storage-drafts-count">0 drafts saved</div>
-                </div>
-
-                <div class="storage-breakdown-card">
-                  <div class="storage-card-header">
-                    <span class="storage-card-dot dot-notes"></span>
-                    <span class="storage-card-title">Personal Notes</span>
-                  </div>
-                  <div class="storage-card-metric" id="storage-notes-size">0.0 KB</div>
-                  <div class="storage-card-sub" id="storage-notes-count">0 problem notes</div>
-                </div>
-
-                <div class="storage-breakdown-card">
-                  <div class="storage-card-header">
-                    <span class="storage-card-dot dot-progress"></span>
-                    <span class="storage-card-title">Solved, Attempted & Starred</span>
-                  </div>
-                  <div class="storage-card-metric" id="storage-progress-size">0.0 KB</div>
-                  <div class="storage-card-sub" id="storage-progress-count">0 solved, 0 attempted • 0 starred</div>
-                </div>
-
-                <div class="storage-breakdown-card">
-                  <div class="storage-card-header">
-                    <span class="storage-card-dot dot-cache"></span>
-                    <span class="storage-card-title">Offline Cache</span>
-                  </div>
-                  <div class="storage-card-metric" id="storage-cache-size">0.0 KB</div>
-                  <div class="storage-card-sub" id="storage-cache-count">0 questions cached</div>
-                </div>
-
-                <div class="storage-breakdown-card">
-                  <div class="storage-card-header">
-                    <span class="storage-card-dot dot-settings"></span>
-                    <span class="storage-card-title">Settings & UI State</span>
-                  </div>
-                  <div class="storage-card-metric" id="storage-settings-size">0.0 KB</div>
-                  <div class="storage-card-sub">Preferences & themes</div>
-                </div>
-
-                <!-- Free / Available Space Card -->
-                <div class="storage-breakdown-card storage-card-free-highlight">
-                  <div class="storage-card-header">
-                    <span class="storage-card-dot dot-free"></span>
-                    <span class="storage-card-title">Available Free Space</span>
-                  </div>
-                  <div class="storage-card-metric" id="storage-free-size" style="color: #10b981;">5.0 MB</div>
-                  <div class="storage-card-sub" id="storage-free-sub">100% remaining</div>
-                </div>
-              </div>
-
-              <!-- Explainer Banner for Browser Quota & IndexedDB -->
-              <div class="storage-quota-explainer">
-                <div style="display: flex; gap: 10px; align-items: flex-start;">
-                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink: 0; color: #38bdf8; margin-top: 1px;"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg>
-                  <div style="font-size: 12px; line-height: 1.5; color: var(--text-dark-muted);">
-                    <strong style="color: var(--text-dark-main);">Why is LocalStorage capped at 5.0 MB?</strong>
-                    Standard web browsers (Chrome, Safari, Firefox) hard-cap synchronous <code>localStorage</code> at <strong>5 MB per domain</strong> to keep tab execution smooth. Your personal SQL drafts, notes, and progress only take <strong>~25 KB (&lt;1%)</strong>. If you clear the offline question schemas from LocalStorage, you will instantly reclaim <strong>~2.5 MB</strong> of free space!
-                  </div>
-                </div>
-              </div>
-
-              <div class="setting-row" style="margin-top: 8px; border-bottom: none; padding-bottom: 4px;">
-                <div class="setting-info">
-                  <span>Storage Diagnostics & Controls</span>
-                  <span class="setting-desc">Re-evaluate storage, pre-load questions, or purge offline cache to reclaim 2.5 MB.</span>
-                </div>
-                <div class="setting-control" style="gap: 8px; flex-wrap: wrap;">
-                  <button id="btn-free-cache" class="btn-sm btn-ghost text-warning" title="Purge offline question cache from LocalStorage to reclaim ~2.5 MB">
-                    Reclaim Cache (~2.5 MB)
-                  </button>
-                  <button id="btn-precache-offline" class="btn-sm btn-secondary" title="Cache all 100 questions locally in browser">
-                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="margin-right: 4px; vertical-align: -2px;"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
-                    Pre-cache All 100 Questions
-                  </button>
-                  <button id="btn-refresh-storage" class="btn-sm btn-ghost" title="Re-calculate local storage usage">
-                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="margin-right: 4px; vertical-align: -2px;"><polyline points="23 4 23 10 17 10"/><polyline points="1 20 1 14 7 14"/><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"/></svg>
-                    Refresh
-                  </button>
-                </div>
-              </div>
-            </div>
-          </div>
-
-          <!-- Backup & Data Portability (100% Client-Side) -->
-          <div class="settings-card" id="settings-backup">
-            <div class="settings-card-header">
-              <h3 style="display: flex; align-items: center; gap: 8px;">
-                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/><polyline points="7 3 7 8 15 8"/></svg>
-                <span>Backup & Data Portability</span>
-              </h3>
-              <p>Everything you create is stored on your device. Export complete backups or restore to continue practicing on another device.</p>
-            </div>
-            <div class="settings-card-body">
-              <!-- Privacy Guarantee Banner -->
-              <div class="privacy-guarantee-banner">
-                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink: 0; color: #10b981;"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><polyline points="9 12 11 14 15 10"/></svg>
-                <div>
-                  <strong style="color: var(--text-dark-main);">100% Client-Side Privacy Guarantee</strong>
-                  <p style="margin: 2px 0 0 0; font-size: 12px; color: var(--text-dark-muted); line-height: 1.4;">All your SQL code drafts, personal notes, and solved questions live strictly in your browser's local storage. Nothing is ever tracked, uploaded, or sent to external servers.</p>
-                </div>
-              </div>
-
-              <!-- Interactive Backup Dropzone (Drag & Drop or Click to Upload) -->
-              <div class="backup-dropzone" id="backup-dropzone">
-                <div class="backup-dropzone-icon">
-                  <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
-                </div>
-                <div class="backup-dropzone-content">
-                  <div class="backup-dropzone-title">Upload & Restore MyBench Backup (.json)</div>
-                  <div class="backup-dropzone-subtitle">Drag and drop your backup file here, or click anywhere to choose from computer</div>
-                  <div class="backup-dropzone-note">
-                    <span class="badge-tag-rec" style="font-size: 10px; padding: 2px 7px;">Instant Restore</span>
-                    <span>Restores all SQL query drafts, notes, stars, and solved progress directly into this browser.</span>
-                  </div>
-                </div>
-                <button type="button" class="btn-sm btn-secondary" id="btn-browse-backup" style="flex-shrink: 0;">
-                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="margin-right: 4px; vertical-align: -2px;"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
-                  Browse File...
+          <div class="stack">
+            <section class="card" id="settings-appearance">
+              <div class="card-head"><h2>Appearance</h2></div>
+              <div class="theme-cards">
+                <button type="button" class="theme-card" data-theme-val="light" data-code-val="light-syntax">
+                  <span class="theme-preview" style="--p-bg:#f6f6f3;--p-surface:#ffffff;--p-accent:#3445cf;--p-text:#17181d" aria-hidden="true"><i></i><i></i><i></i></span>
+                  <strong>Paper</strong><small>Light</small>
+                </button>
+                <button type="button" class="theme-card" data-theme-val="dark" data-code-val="light-syntax">
+                  <span class="theme-preview" style="--p-bg:#111212;--p-surface:#181a19;--p-accent:#46c98b;--p-text:#ebeeec" aria-hidden="true"><i></i><i></i><i></i></span>
+                  <strong>Charcoal</strong><small>Dark, green accent</small>
+                </button>
+                <button type="button" class="theme-card" data-theme-val="dark" data-code-val="green-syntax">
+                  <span class="theme-preview" style="--p-bg:#090e18;--p-surface:#101725;--p-accent:#52bdf2;--p-text:#e8eefb" aria-hidden="true"><i></i><i></i><i></i></span>
+                  <strong>Midnight</strong><small>Dark, blue accent</small>
+                </button>
+                <button type="button" class="theme-card" data-theme-val="dark" data-code-val="dark-syntax">
+                  <span class="theme-preview" style="--p-bg:#15161d;--p-surface:#1d1f29;--p-accent:#b69cfb;--p-text:#f1f1f6" aria-hidden="true"><i></i><i></i><i></i></span>
+                  <strong>Violet</strong><small>Dark, violet accent</small>
                 </button>
               </div>
+            </section>
 
-              <!-- Inline Dropzone File Info / Quick Restore Feedback Card -->
-              <div id="dropzone-file-info" class="dropzone-file-info" style="display: none;"></div>
-
-              <!-- Full Backup Row -->
+            <section class="card" id="settings-editor">
+              <div class="card-head"><h2>Editor</h2></div>
               <div class="setting-row">
-                <div class="setting-info">
-                  <div style="display: flex; align-items: center; gap: 6px;">
-                    <span style="font-weight: 600;">Download Full Backup (JSON)</span>
-                    <span class="badge-tag-rec">Recommended</span>
-                  </div>
-                  <span class="setting-desc">Saves EVERYTHING: all your written SQL query drafts for each question, personal notes, solved status, attempted list, bookmarks, submissions counter, and settings.</span>
-                </div>
-                <div class="setting-control">
-                  <button id="btn-export-full" class="btn-sm btn-primary">
-                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="margin-right: 5px; vertical-align: -2px;"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
-                    Full Backup (with Drafts)
-                  </button>
-                </div>
+                <div class="setting-info"><label for="setting-font-size">Font size</label><small>Size of the code in the editor.</small></div>
+                <div class="setting-control"><select id="setting-font-size"><option value="12px">12 px</option><option value="13px">13 px</option><option value="14px">14 px</option><option value="15px">15 px</option><option value="16px">16 px</option></select></div>
+              </div>
+              <div class="setting-row">
+                <div class="setting-info"><label for="setting-autocomplete-mode">Autocomplete</label><small>Exam mode only suggests words you have already typed.</small></div>
+                <div class="setting-control"><select id="setting-autocomplete-mode"><option value="standard">Keywords and schema</option><option value="editor_only">Exam mode</option><option value="off">Off</option></select></div>
+              </div>
+              <div class="setting-row">
+                <div class="setting-info"><label for="setting-plain-mode">Interview mode</label><small>No syntax colours or suggestion labels.</small></div>
+                <div class="setting-control"><label class="switch"><input type="checkbox" id="setting-plain-mode"><span></span></label></div>
+              </div>
+              <div class="setting-row">
+                <div class="setting-info"><label for="setting-auto-format">Uppercase keywords on format</label><small>Format turns select, from and the rest into capitals.</small></div>
+                <div class="setting-control"><label class="switch"><input type="checkbox" id="setting-auto-format"><span></span></label></div>
+              </div>
+            </section>
+
+            <section class="card" id="settings-practice">
+              <div class="card-head"><h2>Practice</h2></div>
+              <div class="setting-row">
+                <div class="setting-info"><label for="setting-auto-start-timer">Start the timer automatically</label><small>Counting begins when a question opens.</small></div>
+                <div class="setting-control"><label class="switch"><input type="checkbox" id="setting-auto-start-timer"><span></span></label></div>
+              </div>
+              <div class="setting-row">
+                <div class="setting-info"><label for="setting-show-tags">Topic labels on questions</label><small>They can give the approach away, so they are off by default.</small></div>
+                <div class="setting-control"><label class="switch"><input type="checkbox" id="setting-show-tags"><span></span></label></div>
+              </div>
+              <div class="setting-row">
+                <div class="setting-info"><label for="setting-attempt-trigger">Mark a question as attempted</label><small>When it should show as tried but unsolved.</small></div>
+                <div class="setting-control"><select id="setting-attempt-trigger"><option value="run">On first run</option><option value="submit">On first submit</option><option value="open">When opened</option></select></div>
+              </div>
+              <div class="setting-row">
+                <div class="setting-info"><span class="setting-name">Attempted list</span><small>Clear the attempted marks. Solved questions stay solved.</small></div>
+                <div class="setting-control"><button type="button" id="btn-reset-attempted" class="btn-sm btn-secondary">Clear attempted</button></div>
+              </div>
+            </section>
+
+            <section class="card" id="settings-shortcuts">
+              <div class="card-head"><h2>Shortcuts</h2></div>
+              <div class="setting-row">
+                <div class="setting-info"><label for="setting-shortcut-run">Submit</label><small>Check the query and record the result.</small></div>
+                <div class="setting-control"><select id="setting-shortcut-run"><option value="cmd-enter">⌘/Ctrl + Enter</option><option value="shift-enter">Shift + Enter</option><option value="cmd-s">⌘/Ctrl + S</option></select></div>
+              </div>
+              <div class="setting-row">
+                <div class="setting-info"><label for="setting-shortcut-preview">Run</label><small>Check the query without recording a solve.</small></div>
+                <div class="setting-control"><select id="setting-shortcut-preview"><option value="cmd-quote">⌘/Ctrl + '</option><option value="cmd-b">⌘/Ctrl + B</option><option value="alt-enter">Alt + Enter</option></select></div>
+              </div>
+              <dl class="shortcut-list">
+                <div><dt>Question list</dt><dd><kbd class="kbd">Alt Q</kbd></dd></div>
+                <div><dt>Previous / next question</dt><dd><kbd class="kbd">Alt [ &nbsp; Alt ]</kbd></dd></div>
+                <div><dt>Format SQL</dt><dd><kbd class="kbd">⌘/Ctrl ⇧ F</kbd></dd></div>
+                <div><dt>Toggle comment</dt><dd><kbd class="kbd">⌘/Ctrl /</kbd></dd></div>
+                <div><dt>Autocomplete</dt><dd><kbd class="kbd">Ctrl Space</kbd></dd></div>
+                <div><dt>Interview mode</dt><dd><kbd class="kbd">Alt M</kbd></dd></div>
+                <div><dt>Search everything</dt><dd><kbd class="kbd">⌘/Ctrl K</kbd></dd></div>
+              </dl>
+            </section>
+
+            <section class="card" id="settings-data">
+              <div class="card-head"><h2>Your data</h2></div>
+              <p class="card-note">Everything you create stays in this browser's storage. Nothing is uploaded. Back it up to move to another device.</p>
+
+              <h3 class="settings-sub">Back up</h3>
+              <div class="setting-row">
+                <div class="setting-info"><span class="setting-name">Full backup</span><small>Progress, saved questions, notes, drafts and settings.</small></div>
+                <div class="setting-control"><button type="button" id="btn-export-full" class="btn-sm btn-primary">Download</button></div>
+              </div>
+              <div class="setting-row">
+                <div class="setting-info"><span class="setting-name">Progress only</span><small>The same without query drafts. A smaller file.</small></div>
+                <div class="setting-control"><button type="button" id="btn-export-compact" class="btn-sm btn-secondary">Download</button></div>
+              </div>
+              <div class="setting-row">
+                <div class="setting-info"><span class="setting-name">Study guide</span><small>Your solved questions, queries and notes as Markdown.</small></div>
+                <div class="setting-control"><button type="button" id="btn-export-study-guide" class="btn-sm btn-secondary">Download</button></div>
               </div>
 
-              <!-- Compact Progress Backup Row -->
-              <div class="setting-row">
-                <div class="setting-info">
-                  <div style="display: flex; align-items: center; gap: 6px;">
-                    <span style="font-weight: 600;">Download Compact Progress Only</span>
-                    <span class="badge-tag-subtle">Lightweight</span>
-                  </div>
-                  <span class="setting-desc">Exports solved status, attempted list, bookmarks, notes, and settings without query drafts (compatible with legacy sqlmaster_backup_YYYY-MM-DD.json).</span>
-                </div>
-                <div class="setting-control">
-                  <button id="btn-export-compact" class="btn-sm btn-secondary">Quick Progress (JSON)</button>
-                </div>
+              <h3 class="settings-sub">Restore</h3>
+              <div class="backup-dropzone" id="backup-dropzone">
+                <p><strong>Drop a backup file here</strong><br><span class="card-note">You review its contents before anything changes.</span></p>
+                <button type="button" class="btn-sm btn-secondary" id="btn-trigger-import">Choose file</button>
+                <input type="file" id="input-import-backup" accept=".json,application/json" hidden>
               </div>
 
-              <!-- Export Study Guide (Markdown) Row -->
-              <div class="setting-row">
-                <div class="setting-info">
-                  <div style="display: flex; align-items: center; gap: 6px;">
-                    <span style="font-weight: 600;">Export Markdown Study Handbook</span>
-                    <span class="badge-tag-rec" style="background: rgba(16, 185, 129, 0.15); color: #059669; border-color: rgba(16, 185, 129, 0.3);">Handbook</span>
-                  </div>
-                  <span class="setting-desc">Generates a formatted Markdown study guide (.md) containing all your solved problems, your SQL solutions, and your personal approach notes for offline review.</span>
-                </div>
-                <div class="setting-control">
-                  <button id="btn-export-study-guide" class="btn-sm btn-secondary">
-                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="margin-right: 5px; vertical-align: -2px;"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
-                    Study Guide (.md)
-                  </button>
-                </div>
+              <h3 class="settings-sub">Storage <span class="tag ok" id="storage-status-badge">Healthy</span></h3>
+              <p class="card-note"><strong id="storage-used-text">0 KB</strong> of about 5 MB used by this site.</p>
+              <div class="storage-meter" id="storage-meter" aria-hidden="true"><i id="seg-drafts"></i><i id="seg-notes"></i><i id="seg-progress"></i><i id="seg-cache"></i><i id="seg-settings"></i></div>
+              <ul class="storage-legend">
+                <li><i class="k-drafts"></i>Drafts <span id="storage-drafts-size"></span></li>
+                <li><i class="k-notes"></i>Notes <span id="storage-notes-size"></span></li>
+                <li><i class="k-progress"></i>Progress <span id="storage-progress-size"></span></li>
+                <li><i class="k-cache"></i>Offline questions <span id="storage-cache-size"></span></li>
+                <li><i class="k-settings"></i>Settings <span id="storage-settings-size"></span></li>
+              </ul>
+              <div class="page-actions">
+                <button type="button" id="btn-precache-offline" class="btn-sm btn-secondary">Save questions for offline</button>
+                <button type="button" id="btn-free-cache" class="btn-sm btn-ghost">Remove offline copy</button>
               </div>
 
-              <!-- Restore from Backup Row -->
+              <h3 class="settings-sub">Delete</h3>
               <div class="setting-row">
-                <div class="setting-info">
-                  <span style="font-weight: 600;">Restore / Import from Backup</span>
-                  <span class="setting-desc">Load any previous backup file (Full or Compact). You will preview the contents before confirming. Supports merge or replace.</span>
-                </div>
-                <div class="setting-control">
-                  <button id="btn-trigger-import" class="btn-sm btn-secondary">
-                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="margin-right: 5px; vertical-align: -2px;"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
-                    Restore from File...
-                  </button>
-                  <input type="file" id="input-import-backup" accept=".json,application/json" style="display: none;" />
-                </div>
+                <div class="setting-info"><span class="setting-name">Query drafts</span><small>Progress, saved questions and notes are kept.</small></div>
+                <div class="setting-control"><button type="button" id="btn-clear-drafts" class="btn-sm btn-secondary">Delete drafts</button></div>
               </div>
-
-              <!-- Selective Storage Maintenance Row -->
               <div class="setting-row">
-                <div class="setting-info">
-                  <span style="font-weight: 600;">Storage Maintenance & Clear</span>
-                  <span class="setting-desc">Clear drafts to free storage, reset practice checklist, or factory reset all data.</span>
-                </div>
-                <div class="setting-control" style="display: flex; flex-wrap: wrap; gap: 8px;">
-                  <button id="btn-clear-drafts" class="btn-sm btn-ghost text-warning" title="Delete all saved SQL query drafts to free browser storage">Clear Drafts Only</button>
-                  <button id="btn-reset-progress" class="btn-sm btn-ghost text-danger" title="Reset solved and attempted checklist to 0">Reset Solved</button>
-                  <button id="btn-factory-reset" class="btn-sm btn-danger" title="Completely erase all local data and reset app">Factory Reset</button>
-                </div>
+                <div class="setting-info"><span class="setting-name">Progress</span><small>Marks every question as not started.</small></div>
+                <div class="setting-control"><button type="button" id="btn-reset-progress" class="btn-sm btn-secondary text-danger">Reset progress</button></div>
               </div>
-            </div>
+              <div class="setting-row">
+                <div class="setting-info"><span class="setting-name">Everything</span><small>Progress, notes, drafts and preferences.</small></div>
+                <div class="setting-control"><button type="button" id="btn-factory-reset" class="btn-sm btn-danger">Erase all data</button></div>
+              </div>
+            </section>
           </div>
-        </div>
         </div>
       </div>
     </div>
 
   </div>
 
-  <!-- Restore Confirmation Modal -->
-  <div id="restore-modal" class="modal-backdrop" style="display: none;">
-    <div class="modal-card restore-modal-card">
-      <div class="modal-header">
-        <div class="modal-title-wrap">
-          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
-          <h3 style="margin: 0; font-size: 16px; font-weight: 600;">Restore from Backup</h3>
-        </div>
-        <button id="btn-close-restore-modal" class="btn-close-modal" aria-label="Close">&times;</button>
+  <!-- Mobile tab bar -->
+  <nav class="tabbar" aria-label="Main">
+    <button type="button" data-nav="home">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3 10 9-7 9 7v10a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg>
+      <span>Home</span>
+    </button>
+    <button type="button" data-nav="problems">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 10h18M9 10v10"/></svg>
+      <span>Problems</span>
+    </button>
+    <button type="button" data-nav="insights">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M5 21V11M12 21V4M19 21v-7"/></svg>
+      <span>Progress</span>
+    </button>
+    <button type="button" data-nav="notes">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 21l-7-4.500L5 21V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"/></svg>
+      <span>Library</span>
+    </button>
+    <button type="button" data-nav="community">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="6" cy="5" r="2.500"/><circle cx="6" cy="19" r="2.500"/><circle cx="18" cy="9" r="2.500"/><path d="M6 7.500v9M18 11.500c0 3.500-5 3.500-11 5.500"/></svg>
+      <span>Contribute</span>
+    </button>
+  </nav>
+
+  <!-- Confirmation dialog -->
+  <div id="confirm-modal" class="modal-backdrop" hidden>
+    <div class="modal-card" role="alertdialog" aria-modal="true" aria-labelledby="confirm-title" aria-describedby="confirm-body">
+      <div class="modal-header"><h2 id="confirm-title"></h2></div>
+      <div class="modal-body">
+        <p id="confirm-body"></p>
+        <label id="confirm-field" class="field" hidden>
+          <span>Type <strong id="confirm-require"></strong> to continue</span>
+          <input type="text" id="confirm-input" autocomplete="off" spellcheck="false">
+        </label>
       </div>
-      <div class="modal-body" style="padding: 18px 20px;">
-        <div class="restore-meta-banner">
+      <div class="modal-footer">
+        <button type="button" id="confirm-cancel" class="btn-md btn-secondary">Cancel</button>
+        <button type="button" id="confirm-ok" class="btn-md btn-primary">Confirm</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Restore from backup -->
+  <div id="restore-modal" class="modal-backdrop" style="display: none;" role="dialog" aria-modal="true" aria-labelledby="restore-title">
+    <div class="modal-card wide">
+      <div class="modal-header">
+        <h2 id="restore-title">Restore from backup</h2>
+        <button type="button" id="btn-close-restore-modal" class="icon-btn" aria-label="Close">&times;</button>
+      </div>
+      <div class="modal-body">
+        <div class="restore-file">
           <div>
-            <div class="restore-file-name" id="restore-file-name">backup.json</div>
-            <div class="restore-file-date" id="restore-file-date">Exported: Oct 5, 2026</div>
+            <strong id="restore-file-name">backup.json</strong>
+            <small id="restore-file-date"></small>
           </div>
-          <span class="badge-tag-rec" id="restore-file-type">Full Backup</span>
+          <span class="tag accent" id="restore-file-type">Full backup</span>
         </div>
-
-        <h4 style="margin: 16px 0 8px 0; font-size: 12px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.5px; color: var(--text-dark-muted);">Backup Contents</h4>
-        <div class="restore-stats-grid">
-          <div class="restore-stat-item">
-            <span class="restore-stat-num" id="restore-count-solved">0</span>
-            <span class="restore-stat-lbl">Solved</span>
-          </div>
-          <div class="restore-stat-item">
-            <span class="restore-stat-num" id="restore-count-attempted">0</span>
-            <span class="restore-stat-lbl">Attempted</span>
-          </div>
-          <div class="restore-stat-item">
-            <span class="restore-stat-num" id="restore-count-starred">0</span>
-            <span class="restore-stat-lbl">Starred</span>
-          </div>
-          <div class="restore-stat-item">
-            <span class="restore-stat-num" id="restore-count-notes">0</span>
-            <span class="restore-stat-lbl">Notes</span>
-          </div>
-          <div class="restore-stat-item">
-            <span class="restore-stat-num" id="restore-count-drafts">0</span>
-            <span class="restore-stat-lbl">SQL Drafts</span>
-          </div>
+        <div class="restore-stats">
+          <div><b id="restore-count-solved">0</b><span>Solved</span></div>
+          <div><b id="restore-count-attempted">0</b><span>Attempted</span></div>
+          <div><b id="restore-count-starred">0</b><span>Saved</span></div>
+          <div><b id="restore-count-notes">0</b><span>Notes</span></div>
+          <div><b id="restore-count-drafts">0</b><span>Drafts</span></div>
         </div>
-
-        <h4 style="margin: 20px 0 8px 0; font-size: 12px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.5px; color: var(--text-dark-muted);">Restoration Strategy</h4>
-        <div class="restore-mode-options">
-          <label class="restore-radio-label">
-            <input type="radio" name="restore-mode" value="merge" checked>
-            <div class="restore-radio-text">
-              <strong style="display: block; font-size: 13px; color: var(--text-dark-main);">Merge with current data (Safe & Recommended)</strong>
-              <span style="font-size: 12px; color: var(--text-dark-muted);">Keep existing drafts, notes, and solved questions, and add any new items from the backup file.</span>
-            </div>
-          </label>
-          <label class="restore-radio-label">
-            <input type="radio" name="restore-mode" value="replace">
-            <div class="restore-radio-text">
-              <strong style="display: block; font-size: 13px; color: var(--text-dark-main);">Replace all local data</strong>
-              <span style="font-size: 12px; color: var(--text-dark-muted);">Overwrite your browser storage completely with the contents of this backup file.</span>
-            </div>
-          </label>
-        </div>
+        <label class="option-card">
+          <input type="radio" name="restore-mode" value="merge" checked>
+          <span><strong>Merge with current data</strong><small>Keeps what you have and adds anything new from the file.</small></span>
+        </label>
+        <label class="option-card">
+          <input type="radio" name="restore-mode" value="replace">
+          <span><strong>Replace all local data</strong><small>Overwrites this browser's data with the file.</small></span>
+        </label>
       </div>
-      <div class="modal-footer" style="padding: 12px 20px; display: flex; justify-content: flex-end; gap: 10px; border-top: 1px solid var(--border-light);">
-        <button id="btn-cancel-restore" class="btn-sm btn-secondary">Cancel</button>
-        <button id="btn-apply-restore" class="btn-sm btn-primary">Apply Restore</button>
+      <div class="modal-footer">
+        <button type="button" id="btn-cancel-restore" class="btn-md btn-secondary">Cancel</button>
+        <button type="button" id="btn-apply-restore" class="btn-md btn-primary">Restore</button>
       </div>
     </div>
   </div>
 
-  <!-- Keyboard Shortcuts Modal -->
-  <div id="shortcuts-modal" class="modal-backdrop" style="display: none;">
-    <div class="modal-card" style="max-width: 520px; width: 100%;">
+  <!-- Keyboard shortcuts -->
+  <div id="shortcuts-modal" class="modal-backdrop" style="display: none;" role="dialog" aria-modal="true" aria-labelledby="shortcuts-title">
+    <div class="modal-card wide">
       <div class="modal-header">
-        <div class="modal-title-wrap">
-          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect width="20" height="16" x="2" y="4" rx="2"/><path d="M6 8h.001M10 8h.001M14 8h.001M18 8h.001M8 12h.001M12 12h.001M16 12h.001M7 16h10"/></svg>
-          <h3 style="margin: 0; font-size: 16px; font-weight: 600;">Keyboard Shortcuts</h3>
-        </div>
-        <button id="btn-close-shortcuts-modal" class="btn-close-modal" aria-label="Close">&times;</button>
+        <h2 id="shortcuts-title">Keyboard shortcuts</h2>
+        <button type="button" id="btn-close-shortcuts-modal" class="icon-btn" aria-label="Close">&times;</button>
       </div>
-      <div class="modal-body" style="padding: 18px 22px;">
-        <div class="shortcuts-grid" style="display: grid; grid-template-columns: 1fr 1fr; gap: 14px; font-size: 13px;">
-          <div style="display: flex; justify-content: space-between; align-items: center; padding: 6px 0; border-bottom: 1px solid var(--border-light);">
-            <span style="color: var(--text-dark-secondary);">Submit Solution</span>
-            <kbd style="padding: 3px 6px; background: var(--bg-page); border: 1px solid var(--border-medium-light); border-radius: 4px; font-family: var(--font-mono); font-size: 11px;">Cmd + Enter</kbd>
-          </div>
-          <div style="display: flex; justify-content: space-between; align-items: center; padding: 6px 0; border-bottom: 1px solid var(--border-light);">
-            <span style="color: var(--text-dark-secondary);">Quick Run Baseline</span>
-            <kbd style="padding: 3px 6px; background: var(--bg-page); border: 1px solid var(--border-medium-light); border-radius: 4px; font-family: var(--font-mono); font-size: 11px;">Cmd + '</kbd>
-          </div>
-          <div style="display: flex; justify-content: space-between; align-items: center; padding: 6px 0; border-bottom: 1px solid var(--border-light);">
-            <span style="color: var(--text-dark-secondary);">Toggle Problem Bank</span>
-            <kbd style="padding: 3px 6px; background: var(--bg-page); border: 1px solid var(--border-medium-light); border-radius: 4px; font-family: var(--font-mono); font-size: 11px;">Alt + Q</kbd>
-          </div>
-          <div style="display: flex; justify-content: space-between; align-items: center; padding: 6px 0; border-bottom: 1px solid var(--border-light);">
-            <span style="color: var(--text-dark-secondary);">Format SQL</span>
-            <kbd style="padding: 3px 6px; background: var(--bg-page); border: 1px solid var(--border-medium-light); border-radius: 4px; font-family: var(--font-mono); font-size: 11px;">Cmd + Shift + F</kbd>
-          </div>
-          <div style="display: flex; justify-content: space-between; align-items: center; padding: 6px 0; border-bottom: 1px solid var(--border-light);">
-            <span style="color: var(--text-dark-secondary);">Previous Problem</span>
-            <kbd style="padding: 3px 6px; background: var(--bg-page); border: 1px solid var(--border-medium-light); border-radius: 4px; font-family: var(--font-mono); font-size: 11px;">Alt + [</kbd>
-          </div>
-          <div style="display: flex; justify-content: space-between; align-items: center; padding: 6px 0; border-bottom: 1px solid var(--border-light);">
-            <span style="color: var(--text-dark-secondary);">Next Problem</span>
-            <kbd style="padding: 3px 6px; background: var(--bg-page); border: 1px solid var(--border-medium-light); border-radius: 4px; font-family: var(--font-mono); font-size: 11px;">Alt + ]</kbd>
-          </div>
-          <div style="display: flex; justify-content: space-between; align-items: center; padding: 6px 0; border-bottom: 1px solid var(--border-light);">
-            <span style="color: var(--text-dark-secondary);">Toggle Comment</span>
-            <kbd style="padding: 3px 6px; background: var(--bg-page); border: 1px solid var(--border-medium-light); border-radius: 4px; font-family: var(--font-mono); font-size: 11px;">Cmd + /</kbd>
-          </div>
-          <div style="display: flex; justify-content: space-between; align-items: center; padding: 6px 0; border-bottom: 1px solid var(--border-light);">
-            <span style="color: var(--text-dark-secondary);">Interview Mode</span>
-            <kbd style="padding: 3px 6px; background: var(--bg-page); border: 1px solid var(--border-medium-light); border-radius: 4px; font-family: var(--font-mono); font-size: 11px;">Alt + M</kbd>
-          </div>
-        </div>
+      <div class="modal-body" style="padding-bottom: 18px;">
+        <dl class="shortcut-list">
+          <div><dt>Run</dt><dd><kbd class="kbd" data-shortcut="preview">⌘/Ctrl '</kbd></dd></div>
+          <div><dt>Submit</dt><dd><kbd class="kbd" data-shortcut="run">⌘/Ctrl ↵</kbd></dd></div>
+          <div><dt>Search everything</dt><dd><kbd class="kbd">⌘/Ctrl K</kbd></dd></div>
+          <div><dt>Question list</dt><dd><kbd class="kbd">Alt Q</kbd></dd></div>
+          <div><dt>Previous question</dt><dd><kbd class="kbd">Alt [</kbd></dd></div>
+          <div><dt>Next question</dt><dd><kbd class="kbd">Alt ]</kbd></dd></div>
+          <div><dt>Format SQL</dt><dd><kbd class="kbd">⌘/Ctrl ⇧ F</kbd></dd></div>
+          <div><dt>Toggle comment</dt><dd><kbd class="kbd">⌘/Ctrl /</kbd></dd></div>
+          <div><dt>Autocomplete</dt><dd><kbd class="kbd">Ctrl Space</kbd></dd></div>
+          <div><dt>Interview mode</dt><dd><kbd class="kbd">Alt M</kbd></dd></div>
+          <div><dt>Filter problems</dt><dd><kbd class="kbd">/</kbd></dd></div>
+          <div><dt>This help</dt><dd><kbd class="kbd">?</kbd></dd></div>
+        </dl>
       </div>
     </div>
   </div>
 
-  <!-- Improve This Question -->
+  <!-- Improve this question -->
   <div id="improve-modal" class="modal-backdrop" style="display: none;" role="dialog" aria-modal="true" aria-labelledby="improve-title">
-    <div class="modal-card" style="max-width: 480px; width: calc(100% - 32px);">
+    <div class="modal-card">
       <div class="modal-header">
-        <div class="modal-title-wrap">
-          <h3 id="improve-title" style="margin: 0; font-size: 16px; font-weight: 600;">Improve this question</h3>
-        </div>
-        <button id="btn-close-improve-modal" class="btn-close-modal" aria-label="Close">&times;</button>
+        <h2 id="improve-title">Improve this question</h2>
+        <button type="button" id="btn-close-improve-modal" class="icon-btn" aria-label="Close">&times;</button>
       </div>
-      <div class="improve-body">
-        <p class="improve-q" id="improve-question-name"></p>
-        <fieldset class="improve-kinds">
+      <div class="modal-body">
+        <p id="improve-question-name"></p>
+        <fieldset class="choice-group">
+          <legend class="sr-only">What needs improving?</legend>
           <label><input type="radio" name="improve-kind" value="wrong" checked><span>Wrong result</span></label>
           <label><input type="radio" name="improve-kind" value="edge"><span>Missing edge case</span></label>
           <label><input type="radio" name="improve-kind" value="unclear"><span>Unclear statement</span></label>
           <label><input type="radio" name="improve-kind" value="other"><span>Something else</span></label>
         </fieldset>
-        <textarea id="improve-details" class="improve-details" rows="5" aria-label="Details"></textarea>
-        <label class="pq-check"><input type="checkbox" id="improve-include-sql"> Include my current SQL</label>
-        <p class="improve-q">This opens a pre-filled GitHub issue in a new tab. Nothing is posted until you submit it there.</p>
-        <div class="pq-actions" style="justify-content: flex-end;">
-          <button type="button" id="btn-cancel-improve" class="btn-sm btn-secondary">Cancel</button>
-          <button type="button" id="btn-submit-improve" class="btn-sm btn-primary">Continue on GitHub</button>
-        </div>
+        <textarea id="improve-details" rows="5" aria-label="Details"></textarea>
+        <label class="check-line"><input type="checkbox" id="improve-include-sql"> Include my current SQL</label>
+        <p class="card-note" style="margin-top: 10px;">Opens a pre-filled GitHub issue in a new tab. Nothing is posted until you submit it there.</p>
+      </div>
+      <div class="modal-footer">
+        <button type="button" id="btn-cancel-improve" class="btn-md btn-secondary">Cancel</button>
+        <button type="button" id="btn-submit-improve" class="btn-md btn-primary">Continue on GitHub</button>
       </div>
     </div>
   </div>
 
   <!-- Shown after solving a question for the first time -->
   <div id="solved-card" class="solved-card" style="display: none;" role="status">
-    <button type="button" id="solved-card-close" class="solved-card-close" aria-label="Dismiss">&times;</button>
-    <strong>All test cases passed</strong>
-    <p><span id="solved-card-sub"></span> Did you hit a case the tests don't cover? Share it.</p>
-    <div class="pq-actions">
+    <button type="button" id="solved-card-close" class="icon-btn" aria-label="Dismiss">&times;</button>
+    <strong>Solved</strong>
+    <p><span id="solved-card-sub"></span> Found a case the tests miss? Share it with the next person.</p>
+    <div class="row">
       <button type="button" id="solved-card-next" class="btn-sm btn-primary">Next question</button>
       <button type="button" id="solved-card-edge" class="btn-sm btn-secondary">Suggest an edge case</button>
     </div>
   </div>
 
-  <!-- Toast Notification -->
-  <div id="toast-notification" class="toast" style="display: none;"></div>
+  <div id="toast-notification" class="toast" style="display: none;" role="status" aria-live="polite"></div>
 
-  <!-- Autocomplete Suggestion Popup -->
   <div id="editor-autocomplete-popup" class="editor-autocomplete-popup" style="display: none;"></div>
 
-  <!-- Global Drag and Drop Overlay -->
-  <div id="global-drag-overlay" class="global-drag-overlay" style="display: none;">
-    <div class="global-drag-box">
-      <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="#38bdf8" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="margin: 0 auto 12px auto; display: block;"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
-      <h3 style="margin: 0 0 6px 0; font-size: 18px; font-weight: 600; color: #ffffff;">Drop MyBench Backup (.json) Here</h3>
-      <p style="margin: 0; font-size: 13px; color: #94a3b8;">Release to instantly restore all query drafts, notes, stars, and solved progress</p>
-    </div>
+  <div id="global-drag-overlay" class="drag-overlay" style="display: none;">
+    <div><strong>Drop your MyBench backup (.json)</strong><br><span class="card-note">You can review it before anything changes.</span></div>
   </div>
 
-  <!-- Command Palette (Ctrl/Cmd + K) -->
-  <div id="palette-backdrop" class="palette-backdrop" style="display: none;" role="dialog" aria-modal="true" aria-label="Quick search">
+  <!-- Search palette (Ctrl/Cmd + K) -->
+  <div id="palette-backdrop" class="palette-backdrop" style="display: none;" role="dialog" aria-modal="true" aria-label="Search">
     <div class="palette-card">
       <div class="palette-input-row">
-        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
-        <input id="palette-input" type="text" autocomplete="off" spellcheck="false" placeholder="Search questions, companies, topics or actions..." />
-        <kbd class="kbd-hint">Esc</kbd>
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.300-4.300"/></svg>
+        <input id="palette-input" type="text" autocomplete="off" spellcheck="false" placeholder="Search questions, companies, topics or actions" aria-label="Search">
+        <kbd class="kbd">Esc</kbd>
       </div>
       <div id="palette-list" class="palette-list" role="listbox"></div>
-      <div class="palette-foot"><span><kbd class="kbd-hint">↑</kbd> <kbd class="kbd-hint">↓</kbd> navigate</span><span><kbd class="kbd-hint">Enter</kbd> open</span></div>
+      <div class="palette-foot"><span><kbd class="kbd">↑</kbd> <kbd class="kbd">↓</kbd> move</span><span><kbd class="kbd">↵</kbd> open</span></div>
     </div>
   </div>
   <!-- Scripts -->
   <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/codemirror.min.js"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/mode/sql/sql.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/addon/runmode/runmode.min.js"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/addon/hint/show-hint.min.js"></script>
-  <script type="module" src="app.js?v=7.0"></script>
+  <script type="module" src="app.js?v=8.0"></script>
 </body>
 </html>
