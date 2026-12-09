@@ -59,7 +59,7 @@
             <div class="problems-toolbar">
               <div class="search-field">
                 <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
-                <input type="text" id="home-sheet-search" placeholder="Search title, topic or company" aria-label="Search problems">
+                <input type="text" id="home-sheet-search" placeholder="Search title, topic, company or author" aria-label="Search problems">
                 <kbd class="kbd">/</kbd>
               </div>
               <select id="home-sort" aria-label="Sort problems">
@@ -69,6 +69,9 @@
                 <option value="title">Title A–Z</option>
                 <option value="company">Company A–Z</option>
                 <option value="unsolved">Unsolved first</option>
+                <option value="recent">Recently changed</option>
+                <option value="version">Most revised</option>
+                <option value="author">Author A–Z</option>
               </select>
               <button type="button" id="btn-filters-open" class="btn-md btn-secondary">Filters <span class="nav-count" id="filters-count" hidden></span></button>
             </div>

@@ -1,0 +1,55 @@
+name: Pull request checks
+
+# The rules run from the base branch, never from the pull request, so a PR can't
+# change the checks that judge it. The token is read-only: results appear in the
+# job summary and as annotations, which also works for pull requests from forks.
+on:
+  pull_request:
+    branches: ["main"]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pr-checks-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  checks:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      BASE_SHA: ${{ github.event.pull_request.base.sha }}
+      MAINTAINER: ${{ contains(fromJSON('["OWNER","MEMBER","COLLABORATOR"]'), github.event.pull_request.author_association) }}
+    steps:
+      - name: Checkout the pull request
+        uses: actions/checkout@v4
+        with:
+          path: pr
+          fetch-depth: 0
+
+      - name: Checkout the checks from the base branch
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ env.BASE_SHA }}
+          path: base
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: base/requirements.txt
+
+      - name: Install dependencies
+        run: pip install duckdb sqlglot
+
+      - name: Scope and tamper checks
+        run: |
+          flag=""
+          if [ "$MAINTAINER" = "true" ]; then flag="--maintainer"; fi
+          python3 base/scripts/check_pr.py --repo pr --base "$BASE_SHA" $flag
+
+      - name: Question checks
+        run: |
+          changed=$(git -C pr diff --name-only --diff-filter=AM "$BASE_SHA" HEAD -- questions | xargs -r -n1 basename)
+          python3 base/test_quality_gates.py --root pr --only $changed

@@ -7,6 +7,10 @@ import { state, isQuestionSolved, isQuestionAttempted } from "../../models/state
 import { TOPICS, DIFF_RANK, topicsOf, topicStats } from "../../models/catalog.js";
 import { el, escapeHTML, showToast } from "../../utils.js";
 import { ICONS, starIcon, statusMark } from "../components/icons.js";
+import { loadCommunity } from "../../models/community.js";
+
+// Who wrote each question, from data/community.json (arrives after first paint)
+let credit = {};
 
 const statusOf = (slug) => isQuestionSolved(slug) ? "solved" : isQuestionAttempted(slug) ? "attempted" : "unsolved";
 const STATUS_LABEL = { solved: "Solved", attempted: "Attempted", unsolved: "Not started" };
@@ -26,7 +30,9 @@ function matches(q, exclude = null) {
 
   const query = f.search.toLowerCase().trim();
   if (!query) return true;
-  return [q.title, q.slug, q.company, ...(q.tags || []), ...topicsOf(q).map(t => t.label)]
+  const info = credit[q.slug] || {};
+  return [q.title, q.slug, q.company, info.added_by, ...(info.co_authors || []), ...(info.modifiers || []),
+    ...(q.tags || []), ...topicsOf(q).map(t => t.label)]
     .some(value => value && value.toLowerCase().includes(query));
 }
 
@@ -40,7 +46,11 @@ function results() {
     "difficulty-desc": (a, b) => rank(b) - rank(a),
     title: (a, b) => a.title.localeCompare(b.title),
     company: (a, b) => (a.company || "").localeCompare(b.company || "") || a.title.localeCompare(b.title),
-    unsolved: (a, b) => Number(isQuestionSolved(a.slug)) - Number(isQuestionSolved(b.slug))
+    unsolved: (a, b) => Number(isQuestionSolved(a.slug)) - Number(isQuestionSolved(b.slug)),
+    // Questions whose statement, data or answer changed most recently
+    recent: (a, b) => (credit[b.slug]?.modified || "").localeCompare(credit[a.slug]?.modified || ""),
+    version: (a, b) => (credit[b.slug]?.version || 1) - (credit[a.slug]?.version || 1) || (credit[b.slug]?.modified || "").localeCompare(credit[a.slug]?.modified || ""),
+    author: (a, b) => (credit[a.slug]?.added_by || "").localeCompare(credit[b.slug]?.added_by || "") || a.title.localeCompare(b.title)
   };
   const sorter = sorters[state.browse.sort];
   return sorter ? list.sort(sorter) : list;
@@ -193,6 +203,11 @@ function setFiltersOpen(open) {
 export const ProblemsPage = {
   render() {
     if (state.questions.length) update();
+    loadCommunity().then(data => {
+      if (!data?.questions || credit === data.questions) return;
+      credit = data.questions;
+      if (state.questions.length) update();
+    });
   },
 
   reset() {

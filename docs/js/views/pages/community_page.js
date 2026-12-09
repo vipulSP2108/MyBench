@@ -8,7 +8,7 @@
 import { state } from "../../models/state.js";
 import { Engine } from "../../models/engine.js";
 import {
-  buildQuestion, parseTables, issueURL, slugify, contributionHistory,
+  buildQuestion, parseTables, issueURL, emptyInput, MIN_TEST_CASES, slugify, contributionHistory,
   recordContribution, clearContributionHistory, REPO_URL, TEMPLATES
 } from "../../models/contribute.js";
 import { loadCommunity, initials, hueOf } from "../../models/community.js";
@@ -94,9 +94,17 @@ async function runProposal() {
     const res = await Engine.runClientQuery(parsed.tables, parsed.data, form.sql);
     if (started !== revision) return;
     if (!res.success) throw new Error(res.error);
-    built = buildQuestion(form, parsed, res.rows);
+    // The edge case every question needs: run the same query on empty tables
+    const empty = await Engine.runClientQuery(parsed.tables, emptyInput(parsed), form.sql);
+    if (started !== revision) return;
+    built = buildQuestion(form, parsed, res.rows, empty.success ? empty.rows : null);
     const count = `${res.rows.length} row${res.rows.length === 1 ? "" : "s"}`;
-    setStatus("ok", `<p><strong>Your query ran and returned ${count}.</strong> Check that this is the answer you expect.</p>
+    const have = built.test_cases.length;
+    const need = MIN_TEST_CASES[built.difficulty] - have;
+    const gap = need > 0
+      ? `<p class="card-note">Test cases: ${have} of ${MIN_TEST_CASES[built.difficulty]} needed for ${built.difficulty}. ${empty.success ? "An empty-tables case was added for you. " : ""}A maintainer will help add the rest, or you can add them in the pull request.</p>`
+      : "";
+    setStatus("ok", `<p><strong>Your query ran and returned ${count}.</strong> Check that this is the answer you expect.</p>${gap}
       ${gridHTML(res.rows, { limit: 20 })}`);
     setShareable(true);
   } catch (err) {
@@ -133,7 +141,7 @@ function openProposal() {
   const { url, fits } = issueURL({
     title,
     template: TEMPLATES.proposal,
-    body: `**Difficulty:** ${built.difficulty}  \n**Company:** ${built.company}\n\n### Question file\n\`questions/${built.slug}.json\`\n\n\`\`\`json\n${json}\n\`\`\`\n`
+    body: `**Difficulty:** ${built.difficulty}  \n**Company:** ${built.company}\n\n### Checks\nTest cases included: ${built.test_cases.length} of ${MIN_TEST_CASES[built.difficulty]} needed. The proposer is credited with a Co-authored-by line when this is merged.\n\n### Question file\n\`questions/${built.slug}.json\`\n\n\`\`\`json\n${json}\n\`\`\`\n`
   });
   if (!fits) {
     copyJSON();
@@ -190,7 +198,7 @@ function personHTML(person) {
   const work = [
     person.added && `${plural(person.added, "question")} added`,
     person.improved && `${plural(person.improved, "question")} improved`,
-    plural(person.commits, "commit")
+    person.commits && plural(person.commits, "commit")
   ].filter(Boolean).join(" · ");
   return `
     <li>

@@ -79,6 +79,10 @@ class SQLRunner:
     ) -> ExecutionResult:
         con = duckdb.connect(":memory:")
         try:
+            # Queries come from learners and contributors: no file or network access,
+            # and the setting is locked so a query can't switch it back on.
+            con.execute("SET enable_external_access = false")
+            con.execute("SET lock_configuration = true")
             # Create tables and insert data
             for tbl in tables:
                 tbl_name = tbl["table_name"]

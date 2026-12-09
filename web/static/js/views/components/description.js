@@ -54,8 +54,13 @@ function renderAttribution(slug) {
   loadCommunity().then(data => {
     const info = data?.questions?.[slug];
     if (!info || state.currentQuestion?.slug !== slug) return;
-    const updated = info.updated !== info.added ? ` · updated ${formatDate(info.updated)}` : "";
-    line.innerHTML = `Added by <strong>${escapeHTML(info.added_by)}</strong>${updated} ·
+    const names = list => list.map(n => `<strong>${escapeHTML(n)}</strong>`).join(", ");
+    const authors = names([info.added_by, ...(info.co_authors || [])]);
+    const improved = info.modifiers?.length ? ` · improved by ${names(info.modifiers)}` : "";
+    const changed = info.version > 1 ? ` · v${info.version}, changed ${formatDate(info.modified)}` : "";
+    const prs = (info.prs || []).map(n =>
+      `<a href="${REPO_URL}/pull/${n}" target="_blank" rel="noopener">#${n}</a>`).join(" ");
+    line.innerHTML = `Added by ${authors}${improved}${changed}${prs ? ` · ${prs}` : ""} ·
       <a href="${REPO_URL}/commits/main/questions/${encodeURIComponent(slug)}.json" target="_blank" rel="noopener">history</a>`;
   });
 }

@@ -72,26 +72,42 @@ Open **http://127.0.0.1:8080** in your browser.
 
 ## 🧪 Testing & Quality Gates
 
-Before submitting any Pull Request, ensure all automated verification gates pass:
+Run the checks before you open a pull request. They are the same ones CI runs:
 
 ```bash
-# 1. Run the comprehensive quality gates test (verifies schemas, MySQL types, test counts)
+# Schema, MySQL types, test-case counts, dialect, duplicates, and your SQL run on every test case
 python3 test_quality_gates.py
-
-# 2. Run the full validation suite across all 100 questions
-python3 cli.py validate-all
-
-# 3. If you modified questions/*.json, update the static web cache
-python3 scripts/export_static_data.py
-
-# 4. If you edited web/static/templates/, rebuild index.html (also syncs templates)
-python3 scripts/build_html.py
-
-# 5. Copy updated assets to docs/ (for GitHub Pages)
-cp -R web/static/. docs/
 ```
 
-Contributor names and question history shown on the site come from `git log`. The deploy workflow regenerates them, so you don't need to; to preview them locally run `python3 scripts/export_community.py`.
+What the checks look at:
+
+| Check | What it needs |
+| --- | --- |
+| Structure | Required fields, a lowercase hyphenated `slug` that matches the file name, unique `slug` and `question_id` |
+| Test cases | Easy 4, Medium 5, Hard 6, including one where the result is empty, and no two with the same input |
+| Live SQL | `reference_sql` runs on every test case and matches `expected_output` (respecting `order_sensitive`) |
+| Dialect | No non-MySQL syntax such as `TOP`, `GETDATE`, `::`, `DATE_TRUNC` |
+| Duplicates | Compares statements, titles and table shapes, never the SQL, because one problem has many valid solutions. A close match fails; a possible match is a warning for a reviewer |
+
+Pull requests also get a scope check. A question PR should only change files in `questions/`. Changes to `scripts/`, `engine/`, `.github/` and the generated files in `web/static/data/` and `docs/` are for maintainers: those files are rebuilt when the site is deployed, so you never need to run the export or build scripts to contribute a question.
+
+## 🏷️ How credit works
+
+Credit is read from git history, not from the question file, so it can't be typed in by hand. Don't add fields such as `added_by` or `version`; the checks reject them.
+
+* **Added by**: the author of the commit that first added the question. Never changes.
+* **Co-authors**: people named in `Co-authored-by:` lines on that commit. If someone proposed the question and you wrote the file, add their line to your commit message:
+
+  ```
+  Co-authored-by: Their Name <their-id+their-login@users.noreply.github.com>
+  ```
+* **Version**: starts at 1 and goes up by one for each change to the statement, tables, sample data, test cases, expected output or reference SQL. Notes, tags, title and formatting changes don't count.
+* **Improved by**: people who made those changes after the first version, including their co-authors.
+* **PRs**: pull request numbers in commit subjects, like `(#12)`. GitHub adds this when it squash-merges.
+
+Contributor names and question history on the site are generated at deploy time. To preview them locally run `python3 scripts/export_community.py`.
+
+> Names come from the git author name, which anyone can set. Treat credit as a record of who did the work, not as proof of identity.
 
 ---
 

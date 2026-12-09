@@ -26,6 +26,18 @@ jobs:
         with:
           fetch-depth: 0 # contributor credits are read from the full history
 
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Build the published site
+        # Generated files are never committed by hand: they are rebuilt here from questions/ and git history
+        run: |
+          pip install -r requirements.txt
+          python3 scripts/export_static_data.py
+          python3 scripts/build_html.py
+          cp -R web/static/. docs/
+
       - name: Build contributor data
         run: python3 scripts/export_community.py
         continue-on-error: true # never block a deploy over attribution

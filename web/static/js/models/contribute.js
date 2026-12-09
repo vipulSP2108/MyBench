@@ -132,7 +132,15 @@ export function parseTables(text) {
   return { tables, data };
 }
 
-export function buildQuestion(form, parsed, expected) {
+/** Test cases the repository checks require, by difficulty (kept in step with test_quality_gates.py). */
+export const MIN_TEST_CASES = { Easy: 4, Medium: 5, Hard: 6 };
+
+/** The same tables with no rows: the edge case every question needs. */
+export function emptyInput(parsed) {
+  return Object.fromEntries(parsed.tables.map(t => [t.table_name, []]));
+}
+
+export function buildQuestion(form, parsed, expected, emptyExpected = null) {
   const slug = slugify(form.title);
   const tags = form.tags.split(",").map(slugify).filter(Boolean);
   return {
@@ -155,7 +163,13 @@ export function buildQuestion(form, parsed, expected) {
       input_data: parsed.data,
       expected_output: expected,
       category: "normal"
-    }],
+    }, ...(emptyExpected ? [{
+      test_case_id: "tc_2_empty_tables",
+      description: "Every table is empty",
+      input_data: emptyInput(parsed),
+      expected_output: emptyExpected,
+      category: "edge"
+    }] : [])],
     order_sensitive: form.orderSensitive,
     expected_output: expected
   };

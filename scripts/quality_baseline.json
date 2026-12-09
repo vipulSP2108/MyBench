@@ -1,0 +1,4 @@
+{
+  "_note": "Older questions with known issues. Listed ones only warn; any new question with the same issue fails. Fix an entry and delete it.",
+  "repeated_test_inputs": ["alibaba-compressed-median", "median-search-freq", "pizzas-topping-cost"]
+}
